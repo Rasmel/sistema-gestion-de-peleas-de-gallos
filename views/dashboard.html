@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Gestión de Peleas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    
+    <!-- Navbar -->
+    <nav class="bg-blue-800 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold">Sistema de Gestión de Peleas</h1>
+            <div class="flex items-center space-x-4">
+                <span>Bienvenido, <%= user %></span>
+                <a href="/auth/logout" class="bg-red-500 hover:bg-red-700 px-3 py-1 rounded text-sm">Cerrar Sesión</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-6">
+        
+        <!-- Actions -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-white p-6 rounded shadow cursor-pointer hover:shadow-lg transition" onclick="window.location.href='/teams/register'">
+                <h3 class="text-lg font-bold text-blue-800 mb-2"><i class="fas fa-plus-circle"></i> Registro Unificado</h3>
+                <p class="text-gray-600">Registrar Propietario, Galpón y Colores en un solo paso.</p>
+            </div>
+            <div class="bg-white p-6 rounded shadow cursor-pointer hover:shadow-lg transition" onclick="window.location.href='/fights/generate'">
+                <h3 class="text-lg font-bold text-green-800 mb-2"><i class="fas fa-fist-raised"></i> Generar Peleas</h3>
+                <p class="text-gray-600">Realizar sorteo y emparejamiento automático por peso.</p>
+            </div>
+        </div>
+
+        <!-- Data List (Combined) -->
+        <div class="bg-white p-6 rounded shadow-lg overflow-x-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="font-bold text-xl text-gray-800">Listado General de Competidores</h3>
+                <div class="space-x-2">
+                    <!-- Global actions if needed, but we have the cards above -->
+                </div>
+            </div>
+            
+            <table class="w-full text-sm text-left border-collapse">
+                <thead class="bg-blue-50 text-blue-900 border-b-2 border-blue-200">
+                    <tr>
+                        <th class="px-4 py-3 font-bold uppercase tracking-wider">Propietario</th>
+                        <th class="px-4 py-3 font-bold uppercase tracking-wider">Galpon</th>
+                        <th class="px-4 py-3 font-bold uppercase tracking-wider">Código</th>
+                        <th class="px-4 py-3 font-bold uppercase tracking-wider">Color</th>
+                        <th class="px-4 py-3 font-bold uppercase tracking-wider">Peso (Lbs.Oz)</th>
+                        <th class="px-4 py-3 font-bold uppercase tracking-wider text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    <% fighters.forEach(fighter => { %>
+                    <tr class="hover:bg-blue-50 transition-colors">
+                        <td class="px-4 py-3">
+                            <div class="flex items-center justify-between group">
+                                <span><%= fighter.owner_name %></span>
+                                <button onclick="editOwner('<%= fighter.owner_id %>', '<%= fighter.owner_name %>')" class="text-gray-400 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity" title="Editar Propietario">
+                                    <i class="fas fa-user-edit text-xs"></i>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center justify-between group">
+                                <span class="font-medium text-gray-700"><%= fighter.team_name %></span>
+                                <button onclick="editTeam('<%= fighter.team_id %>', '<%= fighter.team_name %>', '<%= fighter.owner_id %>')" class="text-gray-400 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity" title="Editar Galpón">
+                                    <i class="fas fa-shield-alt text-xs"></i>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-mono"><%= fighter.code %></span>
+                        </td>
+                        <td class="px-4 py-3 font-bold text-gray-900"><%= fighter.name %></td>
+                        <td class="px-4 py-3">
+                            <span class="text-blue-600 font-bold"><%= fighter.peso_formateado %></span>
+                        </td>
+                        <td class="px-4 py-3 text-right space-x-2">
+                            <button onclick="editFighter('<%= fighter.id %>', '<%= fighter.code %>', '<%= fighter.name %>', '<%= fighter.peso_formateado %>', '<%= fighter.team_id %>')" class="bg-blue-100 text-blue-700 hover:bg-blue-200 p-2 rounded transition" title="Editar Color">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deleteFighter('<%= fighter.id %>')" class="bg-red-100 text-red-700 hover:bg-red-200 p-2 rounded transition" title="Eliminar Color">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <% }) %>
+                    <% if (fighters.length === 0) { %>
+                        <tr>
+                            <td colspan="6" class="px-4 py-8 text-center text-gray-500 italic">No hay registros encontrados. Usa el Registro Unificado para comenzar.</td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    </div>
+
+    <!-- Hidden data for select options in modals -->
+    <div id="ownersData" class="hidden"><%= JSON.stringify(owners) %></div>
+    <div id="teamsData" class="hidden"><%= JSON.stringify(teams) %></div>
+
+    <script src="/js/dashboard.js"></script>
+</body>
+</html>
