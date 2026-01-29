@@ -38,19 +38,19 @@ async function editOwner(id, currentName) {
 async function deleteOwner(id) {
     const result = await Swal.fire({
         title: '¿Estás seguro?',
-        text: "Esto eliminará también los equipos asociados.",
+        text: "Esto borrará al Propietario, sus Galpones y todos sus Colores.",
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#d33',
         cancelButtonColor: '#3085d6',
-        confirmButtonText: 'Sí, eliminar'
+        confirmButtonText: 'Sí, eliminar todo'
     });
 
     if (result.isConfirmed) {
         try {
             const res = await fetch(`/teams/owners/${id}`, { method: 'DELETE' });
             if (res.ok) {
-                Swal.fire('Eliminado', '', 'success').then(() => location.reload());
+                Swal.fire('Eliminado', 'Propietario, galpones y colores eliminados', 'success').then(() => location.reload());
             } else throw new Error();
         } catch (e) { Swal.fire('Error', 'No se pudo eliminar', 'error'); }
     }
@@ -59,12 +59,12 @@ async function deleteOwner(id) {
 // --- Team CRUD ---
 async function editTeam(id, currentName, currentOwnerId) {
     const html = `
-        <input id="swal-team-name" class="swal2-input" placeholder="Nombre del Equipo" value="${currentName}">
+        <input id="swal-team-name" class="swal2-input" placeholder="Nombre del Galpón" value="${currentName}">
         <select id="swal-team-owner" class="swal2-input">${getOwnerOptions(currentOwnerId)}</select>
     `;
     
     const { value: formValues } = await Swal.fire({
-        title: 'Editar Equipo',
+        title: 'Editar Galpón',
         html: html,
         focusConfirm: false,
         showCancelButton: true,
@@ -94,7 +94,7 @@ async function editTeam(id, currentName, currentOwnerId) {
 async function deleteTeam(id) {
     const result = await Swal.fire({
         title: '¿Estás seguro?',
-        text: "Se eliminarán los peleadores asociados.",
+        text: "Se eliminarán los colores asociados.",
         icon: 'warning',
         showCancelButton: true,
         confirmButtonText: 'Eliminar'
@@ -118,7 +118,7 @@ async function editFighter(id, code, name, weight, teamId) {
     `;
 
     const { value: form } = await Swal.fire({
-        title: 'Editar Peleador',
+        title: 'Editar Color',
         html: html,
         focusConfirm: false,
         showCancelButton: true,

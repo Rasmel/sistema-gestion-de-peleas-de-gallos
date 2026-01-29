@@ -54,21 +54,21 @@ function renderResults(fights, unpaired) {
             const w2 = formatWeight(fight.f2_weight);
             
             const card = document.createElement('div');
-            card.className = 'flex justify-between items-center p-3 bg-gray-50 rounded border hover:bg-gray-100';
+            card.className = 'relative flex justify-between items-center p-3 bg-gray-50 rounded border hover:bg-gray-100';
             card.innerHTML = `
+                <div class="absolute top-0 left-0 text-xs font-bold text-gray-400">#${index + 1}</div>
                 <div class="text-center w-5/12">
                     <div class="font-bold text-blue-700">${fight.f1_name}</div>
                     <div class="text-xs text-gray-500">${fight.f1_code}</div>
-                    <div class="font-mono font-bold text-sm mt-1">${w1} <span class="text-gray-400 text-xs">(${parseInt(fight.f1_weight)}oz)</span></div>
+                    <div class="font-mono font-bold text-sm mt-1">${w1}</div>
                 </div>
                 <div class="text-center w-2/12 font-bold text-red-600 flex flex-col items-center">
                     <span>VS</span>
-                    <span class="text-xs bg-gray-200 px-2 py-1 rounded mt-1">Diff: ${parseFloat(diff)}oz</span>
                 </div>
                 <div class="text-center w-5/12">
                     <div class="font-bold text-blue-700">${fight.f2_name}</div>
                     <div class="text-xs text-gray-500">${fight.f2_code}</div>
-                    <div class="font-mono font-bold text-sm mt-1">${w2} <span class="text-gray-400 text-xs">(${parseInt(fight.f2_weight)}oz)</span></div>
+                    <div class="font-mono font-bold text-sm mt-1">${w2}</div>
                 </div>
             `;
             matchesList.appendChild(card);

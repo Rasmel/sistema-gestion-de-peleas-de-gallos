@@ -120,10 +120,54 @@ module.exports = {
         }
 
         try {
+            // --- VALIDATION PHASE (Before any DB change) ---
+            
+            // 1. Validate all fighter weights and codes in current request
+            const seenCodes = new Set();
+            for (const f of fighters) {
+                if (!f.code || !f.name || !f.weight) {
+                    return res.status(400).json({ success: false, message: 'Todos los campos de los colores son obligatorios' });
+                }
+                
+                // Weight format check
+                const totalOz = toTotalOz(f.weight);
+                if (totalOz === null) {
+                    return res.status(400).json({ 
+                        success: false, 
+                        message: `El peso "${f.weight}" de ${f.name} no es válido. Las onzas no pueden ser 16 o más.` 
+                    });
+                }
+
+                // Internal duplicates
+                const upperCode = f.code.trim().toUpperCase();
+                if (seenCodes.has(upperCode)) {
+                    return res.status(400).json({ success: false, message: `El código "${f.code}" está repetido en el formulario.` });
+                }
+                seenCodes.add(upperCode);
+
+                // External duplicates (DB check)
+                const [existingFighter] = await db.execute('SELECT id, team_id, code FROM fighters WHERE code = ?', [f.code]);
+                if (existingFighter.length > 0) {
+                    // If it's a new team (no teamId) OR if it belongs to someone else
+                    if (!teamId || existingFighter[0].team_id != teamId) {
+                         return res.status(400).json({ success: false, message: `El código "${f.code}" ya está registrado a otro galpón.` });
+                    }
+                }
+            }
+
+            // 2. Validate Team name if new
+            if (!teamId) {
+                const [existingTeams] = await db.execute('SELECT id FROM teams WHERE name = ?', [teamName]);
+                if (existingTeams.length > 0) {
+                    return res.status(400).json({ success: false, message: `El galpón "${teamName}" ya está registrado.` });
+                }
+            }
+
+            // --- EXECUTION PHASE ---
             let finalOwnerId;
             let finalTeamId = teamId;
 
-            // 1. Handle Owner (Check existing by name)
+            // 1. Handle Owner
             const [existingOwners] = await db.execute('SELECT id FROM owners WHERE name = ?', [ownerName]);
             if (existingOwners.length > 0) {
                 finalOwnerId = existingOwners[0].id;
@@ -131,44 +175,19 @@ module.exports = {
                 finalOwnerId = await Owner.create(ownerName);
             }
 
-            // 2. Handle Team (Check duplicates or Update)
+            // 2. Handle Team
             if (finalTeamId) {
                 await Team.update(finalTeamId, teamName, finalOwnerId);
             } else {
-                const [existingTeams] = await db.execute('SELECT id FROM teams WHERE name = ?', [teamName]);
-                if (existingTeams.length > 0) {
-                    return res.status(400).json({ success: false, message: `El equipo "${teamName}" ya está registrado.` });
-                }
                 finalTeamId = await Team.create(teamName, finalOwnerId);
             }
 
-            // 3. Handle Fighters (Check code identity)
-            const seenCodes = new Set();
+            // 3. Handle Fighters
             for (const f of fighters) {
-                if (!f.code || !f.name || !f.weight) continue;
-                
-                // Duplicate in same request
-                if (seenCodes.has(f.code)) {
-                    return res.status(400).json({ success: false, message: `El código "${f.code}" está duplicado en la lista.` });
-                }
-                seenCodes.add(f.code);
-
-                // Validate Weight (RF-13, RF-14)
                 const totalOz = toTotalOz(f.weight);
-                if (totalOz === null) {
-                    return res.status(400).json({ 
-                        success: false, 
-                        message: `Peso inválido para el peleador ${f.name} (${f.weight}). Use formato Lbs.Oz (Oz max 15).` 
-                    });
-                }
-
-                const [existingFighter] = await db.execute('SELECT id, team_id FROM fighters WHERE code = ?', [f.code]);
+                const [existingFighter] = await db.execute('SELECT id FROM fighters WHERE code = ?', [f.code]);
+                
                 if (existingFighter.length > 0) {
-                    // If the code belongs to a different team, throw error
-                    if (existingFighter[0].team_id != finalTeamId) {
-                         return res.status(400).json({ success: false, message: `El código "${f.code}" ya está registrado a otro equipo.` });
-                    }
-                    // If same team, we update (Edit mode)
                     await Fighter.update(existingFighter[0].id, f.code, f.name, totalOz, finalTeamId);
                 } else {
                     await Fighter.create(f.code, f.name, totalOz, finalTeamId);
@@ -273,7 +292,7 @@ module.exports = {
             // Unique code check (excluding current id)
             const [existing] = await db.execute('SELECT id FROM fighters WHERE code = ? AND id != ?', [code, id]);
             if (existing.length > 0) {
-                return res.status(400).json({ success: false, message: `El código "${code}" ya está en uso por otro peleador.` });
+                return res.status(400).json({ success: false, message: `El código "${code}" ya está en uso por otro color.` });
             }
 
             await Fighter.update(id, code, name, totalOz, teamId);

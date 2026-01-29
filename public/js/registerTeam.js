@@ -8,6 +8,7 @@ async function loadTeamData() {
 
         if (data.success) {
             document.getElementById('teamId').value = data.team.id;
+            document.getElementById('ownerId').value = data.owner.id;
             document.getElementById('ownerName').value = data.owner.name;
             document.getElementById('teamName').value = data.team.name;
 
@@ -24,7 +25,7 @@ async function loadTeamData() {
                         <input type="text" class="fighter-code w-full border p-2 rounded bg-gray-200" value="${f.code}" readonly>
                     </div>
                     <div>
-                        <label class="block text-xs text-gray-500 uppercase">Nombre</label>
+                        <label class="block text-xs text-gray-500 uppercase">Color</label>
                         <input type="text" class="fighter-name w-full border p-2 rounded" value="${f.name}">
                     </div>
                     <div>
@@ -38,7 +39,8 @@ async function loadTeamData() {
                 container.appendChild(row);
             });
             
-            Swal.fire('Cargado', 'Datos del equipo cargados correctamente', 'success');
+            Swal.fire('Cargado', 'Datos del galpón cargados correctamente', 'success');
+            document.getElementById('deleteTeamBtn').classList.remove('hidden');
         }
     } catch (error) {
         console.error(error);
@@ -56,7 +58,7 @@ function addFighterRow() {
             <input type="text" class="fighter-code w-full border border-blue-200 p-2 rounded bg-blue-50" placeholder="Ej. P00X">
         </div>
         <div>
-            <label class="block text-xs text-gray-500 uppercase">Nombre</label>
+            <label class="block text-xs text-gray-500 uppercase">Color</label>
             <input type="text" class="fighter-name w-full border p-2 rounded" placeholder="Ej. Fighter Name">
         </div>
         <div>
@@ -81,27 +83,40 @@ async function submitForm() {
     const teamName = document.getElementById('teamName').value;
     
     if (!ownerName || !teamName) {
-        return Swal.fire('Error', 'El nombre de propietario y equipo son obligatorios', 'error');
+        return Swal.fire('Error', 'El nombre de propietario y galpón son obligatorios', 'error');
     }
 
     const rows = document.querySelectorAll('.fighter-row');
     const fighters = [];
-    let isValid = true;
+    let errorMessage = null;
 
-    rows.forEach(row => {
-        const code = row.querySelector('.fighter-code').value;
-        const name = row.querySelector('.fighter-name').value;
+    for (const row of rows) {
+        const code = row.querySelector('.fighter-code').value.trim();
+        const name = row.querySelector('.fighter-name').value.trim();
         const weight = row.querySelector('.fighter-weight').value;
 
         if (!code || !name || !weight) {
-            isValid = false;
+            errorMessage = 'Completa todos los datos de los colores (Código, Nombre y Peso).';
+            break;
+        }
+
+        // Validate Weight Format (Lbs.Oz where Oz < 16)
+        if (weight) {
+            const parts = weight.toString().split('.');
+            if (parts.length > 1) {
+                const oz = parseInt(parts[1]);
+                if (oz >= 16) {
+                    errorMessage = `El peso "${weight}" no es válido. Las onzas no pueden ser 16 o más.`;
+                    break;
+                }
+            }
         }
 
         fighters.push({ code, name, weight });
-    });
+    }
 
-    if (!isValid) {
-        return Swal.fire('Error', 'Completa todos los datos de los colores', 'error');
+    if (errorMessage) {
+        return Swal.fire('Error de Validación', errorMessage, 'error');
     }
 
     // Check for duplicate codes globally in the form
@@ -111,9 +126,9 @@ async function submitForm() {
     if (duplicateCode) {
         return Swal.fire({
             icon: 'error',
-            title: 'Códigos Duplicados',
-            text: `Has ingresado 2 o más códigos iguales (${duplicateCode}). Cada color debe tener un código único.`,
-            confirmButtonText: 'Entendido'
+            title: 'Código Repetido',
+            text: `El código "${duplicateCode}" ya está en la lista. Usa códigos diferentes para cada color.`,
+            confirmButtonText: 'Corregir'
         });
     }
 
@@ -139,5 +154,29 @@ async function submitForm() {
     } catch (error) {
         console.error(error);
         Swal.fire('Error', 'Fallo en la comunicación con el servidor', 'error');
+    }
+}
+
+async function deleteSelectedOwner() {
+    const ownerId = document.getElementById('ownerId').value;
+    if (!ownerId) return;
+
+    const result = await Swal.fire({
+        title: '¿Borrar Propietario?',
+        text: "Al borrar al Propietario, también se borrarán sus Galpones y sus Colores registrados.",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Sí, eliminar todo'
+    });
+
+    if (result.isConfirmed) {
+        try {
+            const res = await fetch(`/teams/owners/${ownerId}`, { method: 'DELETE' });
+            if (res.ok) {
+                Swal.fire('Eliminado', 'Propietario y Galpón eliminados con éxito', 'success').then(() => window.location.reload());
+            } else throw new Error();
+        } catch (e) { Swal.fire('Error', 'No se pudo eliminar el propietario', 'error'); }
     }
 }

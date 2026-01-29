@@ -33,29 +33,27 @@
                 
                 <!-- Matches -->
                 <div class="bg-white p-6 rounded shadow-lg border-t-4 border-green-500">
-                    <h2 class="text-2xl font-bold mb-4 text-green-800">Peleas Confirmadas</h2>
+                    <h2 class="text-2xl font-bold mb-4 text-green-800">Relacion de Peleas</h2>
                     <div id="matchesList" class="space-y-3">
                         <% if (fights.length > 0) { %>
                             <% fights.forEach(fight => { %>
-                                <div class="flex justify-between items-center p-3 bg-gray-50 rounded border hover:bg-gray-100">
+                                <div class="relative flex justify-between items-center p-3 bg-gray-50 rounded border hover:bg-gray-100">
+                                    <div class="absolute top-0 left-0 text-xs font-bold text-gray-400">#<%= fights.indexOf(fight) + 1 %></div>
                                     <div class="text-center w-5/12">
                                         <div class="font-bold text-blue-700"><%= fight.f1_name %></div>
                                         <div class="text-xs text-gray-500"><%= fight.f1_code %></div>
                                         <div class="font-mono font-bold text-sm mt-1">
                                             <%= fight.f1_weight_formateado %> 
-                                            <span class="text-gray-400 text-xs">(<%= Math.floor(fight.f1_weight) %>oz)</span>
                                         </div>
                                     </div>
                                     <div class="text-center w-2/12 font-bold text-red-600 flex flex-col items-center">
                                         <span>VS</span>
-                                        <span class="text-xs bg-gray-200 px-2 py-1 rounded mt-1">Diff: <%= fight.diff %>oz</span>
                                     </div>
                                     <div class="text-center w-5/12">
                                         <div class="font-bold text-blue-700"><%= fight.f2_name %></div>
                                         <div class="text-xs text-gray-500"><%= fight.f2_code %></div>
                                         <div class="font-mono font-bold text-sm mt-1">
                                             <%= fight.f2_weight_formateado %> 
-                                            <span class="text-gray-400 text-xs">(<%= Math.floor(fight.f2_weight) %>oz)</span>
                                         </div>
                                     </div>
                                 </div>

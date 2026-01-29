@@ -32,12 +32,16 @@
             <button onclick="loadTeamData()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 shadow-sm transition-all">
                 <i class="fas fa-search"></i> Cargar Datos
             </button>
+            <button id="deleteTeamBtn" onclick="deleteSelectedOwner()" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 shadow-sm transition-all hidden">
+                <i class="fas fa-user-times"></i> Borrar Galpon
+            </button>
             <button onclick="window.location.reload()" class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 shadow-sm transition-all">
                 <i class="fas fa-undo"></i> Limpiar
             </button>
         </div>
 
         <input type="hidden" id="teamId" value="">
+        <input type="hidden" id="ownerId" value="">
 
         <div class="mb-6 border-b pb-4">
             <h2 class="text-2xl font-bold mb-2">Paso 1: Datos del Propietario y Galpón</h2>
@@ -69,7 +73,7 @@
                         <input type="text" class="fighter-code w-full border p-2 rounded" placeholder="Ej. P001" required>
                     </div>
                     <div>
-                        <label class="block text-xs text-gray-500 uppercase">Nombre</label>
+                        <label class="block text-xs text-gray-500 uppercase">Color</label>
                         <input type="text" class="fighter-name w-full border p-2 rounded" placeholder="Ej. Rocky" required>
                     </div>
                     <div>
