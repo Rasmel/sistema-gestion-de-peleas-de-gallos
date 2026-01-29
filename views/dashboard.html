@@ -53,8 +53,7 @@
                         <th class="px-4 py-3 font-bold uppercase tracking-wider">Galpon</th>
                         <th class="px-4 py-3 font-bold uppercase tracking-wider">Código</th>
                         <th class="px-4 py-3 font-bold uppercase tracking-wider">Color</th>
-                        <th class="px-4 py-3 font-bold uppercase tracking-wider">Peso (Lbs.Oz)</th>
-                        <th class="px-4 py-3 font-bold uppercase tracking-wider text-right">Acciones</th>
+                        <th class="px-4 py-3 font-bold uppercase tracking-wider">Peso (Lbs)</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
@@ -63,22 +62,11 @@
                         <td class="px-4 py-3">
                             <div class="flex items-center justify-between group">
                                 <span><%= fighter.owner_name %></span>
-                                <div class="flex space-x-1">
-                                    <button onclick="editOwner('<%= fighter.owner_id %>', '<%= fighter.owner_name %>')" class="text-gray-400 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity" title="Editar Propietario">
-                                        <i class="fas fa-user-edit text-xs"></i>
-                                    </button>
-                                    <button onclick="deleteOwner('<%= fighter.owner_id %>')" class="text-gray-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity" title="Borrar Propietario">
-                                        <i class="fas fa-user-times text-xs"></i>
-                                    </button>
-                                </div>
                             </div>
                         </td>
                         <td class="px-4 py-3">
                             <div class="flex items-center justify-between group">
                                 <span class="font-medium text-gray-700"><%= fighter.team_name %></span>
-                                <button onclick="editTeam('<%= fighter.team_id %>', '<%= fighter.team_name %>', '<%= fighter.owner_id %>')" class="text-gray-400 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity" title="Editar Galpón">
-                                    <i class="fas fa-shield-alt text-xs"></i>
-                                </button>
                             </div>
                         </td>
                         <td class="px-4 py-3">
@@ -88,19 +76,11 @@
                         <td class="px-4 py-3">
                             <span class="text-blue-600 font-bold"><%= fighter.peso_formateado %></span>
                         </td>
-                        <td class="px-4 py-3 text-right space-x-2">
-                            <button onclick="editFighter('<%= fighter.id %>', '<%= fighter.code %>', '<%= fighter.name %>', '<%= fighter.peso_formateado %>', '<%= fighter.team_id %>')" class="bg-blue-100 text-blue-700 hover:bg-blue-200 p-2 rounded transition" title="Editar Color">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            <button onclick="deleteFighter('<%= fighter.id %>')" class="bg-red-100 text-red-700 hover:bg-red-200 p-2 rounded transition" title="Eliminar Color">
-                                <i class="fas fa-trash"></i>
-                            </button>
-                        </td>
                     </tr>
                     <% }) %>
                     <% if (fighters.length === 0) { %>
                         <tr>
-                            <td colspan="6" class="px-4 py-8 text-center text-gray-500 italic">No hay registros encontrados. Usa el Registro Unificado para comenzar.</td>
+                            <td colspan="5" class="px-4 py-8 text-center text-gray-500 italic">No hay registros encontrados. Usa el Registro Unificado para comenzar.</td>
                         </tr>
                     <% } %>
                 </tbody>
@@ -109,10 +89,5 @@
     </div>
     </div>
 
-    <!-- Hidden data for select options in modals -->
-    <div id="ownersData" class="hidden"><%= JSON.stringify(owners) %></div>
-    <div id="teamsData" class="hidden"><%= JSON.stringify(teams) %></div>
-
-    <script src="/js/dashboard.js"></script>
 </body>
 </html>

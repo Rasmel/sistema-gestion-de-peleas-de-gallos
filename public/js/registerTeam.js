@@ -12,6 +12,10 @@ async function loadTeamData() {
             document.getElementById('ownerName').value = data.owner.name;
             document.getElementById('teamName').value = data.team.name;
 
+            // Show actions for owner and team
+            document.getElementById('ownerActions').classList.remove('hidden');
+            document.getElementById('teamActions').classList.remove('hidden');
+
             // Clear and populate fighters
             const container = document.getElementById('fightersContainer');
             container.innerHTML = '';
@@ -32,8 +36,13 @@ async function loadTeamData() {
                         <label class="block text-xs text-gray-500 uppercase">Peso (Lbs.Oz)</label>
                         <input type="number" step="0.01" class="fighter-weight w-full border p-2 rounded" value="${f.weight_formatted}" placeholder="Ej. 1.15">
                     </div>
-                    <div class="flex items-end">
-                        <span class="text-gray-400 italic text-xs">Existente</span>
+                    <div class="flex items-end gap-2">
+                        <button onclick="editFighter('${f.id}', '${f.code}', '${f.name}', '${f.weight_formatted}', '${data.team.id}')" class="bg-blue-100 text-blue-700 hover:bg-blue-200 p-2 rounded transition" title="Editar Color">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button onclick="deleteFighter('${f.id}')" class="bg-red-100 text-red-700 hover:bg-red-200 p-2 rounded transition" title="Eliminar Color">
+                            <i class="fas fa-trash"></i>
+                        </button>
                     </div>
                 `;
                 container.appendChild(row);
@@ -157,13 +166,70 @@ async function submitForm() {
     }
 }
 
-async function deleteSelectedOwner() {
-    const ownerId = document.getElementById('ownerId').value;
-    if (!ownerId) return;
+// --- Dashboard-like CRUD functionality for loaded data ---
 
+function getOwnerOptions(selectedId = null) {
+    const owners = JSON.parse(document.getElementById('ownersData').innerHTML);
+    return owners.map(o => `<option value="${o.id}" ${o.id == selectedId ? 'selected' : ''}>${o.name}</option>`).join('');
+}
+
+function getTeamOptions(selectedId = null) {
+    const teams = JSON.parse(document.getElementById('teamsData').innerHTML);
+    return teams.map(t => `<option value="${t.id}" ${t.id == selectedId ? 'selected' : ''}>${t.name}</option>`).join('');
+}
+
+async function editCurrentOwner() {
+    const id = document.getElementById('ownerId').value;
+    const currentName = document.getElementById('ownerName').value;
+    if (!id) return;
+    await editOwner(id, currentName);
+}
+
+async function deleteCurrentOwner() {
+    const id = document.getElementById('ownerId').value;
+    if (!id) return;
+    await deleteOwner(id);
+}
+
+async function editCurrentTeam() {
+    const id = document.getElementById('teamId').value;
+    const currentName = document.getElementById('teamName').value;
+    const currentOwnerId = document.getElementById('ownerId').value;
+    if (!id) return;
+    await editTeam(id, currentName, currentOwnerId);
+}
+
+async function editOwner(id, currentName) {
+    const { value: name } = await Swal.fire({
+        title: 'Editar Propietario',
+        input: 'text',
+        inputLabel: 'Nombre del Propietario',
+        inputValue: currentName,
+        showCancelButton: true,
+        inputValidator: (value) => { if (!value) return 'Debes escribir un nombre'; }
+    });
+
+    if (name) {
+        try {
+            const res = await fetch(`/teams/owners/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                Swal.fire('Actualizado', '', 'success').then(() => location.reload());
+            } else {
+                Swal.fire('Error', data.message || 'No se pudo actualizar', 'error');
+            }
+        } catch (e) { Swal.fire('Error', 'Error de red', 'error'); }
+    }
+}
+
+async function deleteOwner(id) {
     const result = await Swal.fire({
-        title: '¿Borrar Propietario?',
-        text: "Al borrar al Propietario, también se borrarán sus Galpones y sus Colores registrados.",
+        title: '¿Estás seguro?',
+        text: "Esto borrará al Propietario, sus Galpones y todos sus Colores.",
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#d33',
@@ -173,10 +239,123 @@ async function deleteSelectedOwner() {
 
     if (result.isConfirmed) {
         try {
-            const res = await fetch(`/teams/owners/${ownerId}`, { method: 'DELETE' });
+            const res = await fetch(`/teams/owners/${id}`, { method: 'DELETE' });
             if (res.ok) {
-                Swal.fire('Eliminado', 'Propietario y Galpón eliminados con éxito', 'success').then(() => window.location.reload());
+                Swal.fire('Eliminado', 'Propietario, galpones y colores eliminados', 'success').then(() => location.reload());
             } else throw new Error();
-        } catch (e) { Swal.fire('Error', 'No se pudo eliminar el propietario', 'error'); }
+        } catch (e) { Swal.fire('Error', 'No se pudo eliminar', 'error'); }
+    }
+}
+
+async function deleteTeam(id) {
+    const result = await Swal.fire({
+        title: '¿Estás seguro?',
+        text: "Se eliminarán los colores asociados.",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Eliminar'
+    });
+
+    if (result.isConfirmed) {
+        try {
+            const res = await fetch(`/teams/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                Swal.fire('Eliminado', 'Galpón eliminado con éxito', 'success').then(() => location.reload());
+            } else throw new Error();
+        } catch (e) { Swal.fire('Error', 'No se pudo eliminar el galpón', 'error'); }
+    }
+}
+
+async function editTeam(id, currentName, currentOwnerId) {
+    const html = `
+        <input id="swal-team-name" class="swal2-input" placeholder="Nombre del Galpón" value="${currentName}">
+        <select id="swal-team-owner" class="swal2-input">${getOwnerOptions(currentOwnerId)}</select>
+    `;
+    
+    const { value: formValues } = await Swal.fire({
+        title: 'Editar Galpón',
+        html: html,
+        focusConfirm: false,
+        showCancelButton: true,
+        preConfirm: () => {
+            return {
+                name: document.getElementById('swal-team-name').value,
+                ownerId: document.getElementById('swal-team-owner').value
+            }
+        }
+    });
+
+    if (formValues) {
+        if (!formValues.name) return Swal.fire('Error', 'Nombre requerido', 'error');
+        try {
+            const res = await fetch(`/teams/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formValues)
+            });
+            const data = await res.json();
+            if (res.ok) {
+                Swal.fire('Actualizado', '', 'success').then(() => location.reload());
+            } else {
+                Swal.fire('Error', data.message || 'Error al actualizar', 'error');
+            }
+        } catch (e) { Swal.fire('Error', 'Error de red', 'error'); }
+    }
+}
+
+async function editFighter(id, code, name, weight, teamId) {
+    const html = `
+        <div class="text-left mb-2 text-xs text-gray-500">Formato: Lbs.Oz (Ej: 4.03 = 4 lbs 3 oz)</div>
+        <input id="swal-f-code" class="swal2-input" placeholder="Código" value="${code}">
+        <input id="swal-f-name" class="swal2-input" placeholder="Color" value="${name}">
+        <input id="swal-f-weight" type="text" class="swal2-input" placeholder="Peso (Lbs.Oz)" value="${weight}">
+        <select id="swal-f-team" class="swal2-input">${getTeamOptions(teamId)}</select>
+    `;
+
+    const { value: form } = await Swal.fire({
+        title: 'Editar Color',
+        html: html,
+        focusConfirm: false,
+        showCancelButton: true,
+        preConfirm: () => {
+            return {
+                code: document.getElementById('swal-f-code').value,
+                name: document.getElementById('swal-f-name').value,
+                weight: document.getElementById('swal-f-weight').value,
+                teamId: document.getElementById('swal-f-team').value
+            }
+        }
+    });
+
+    if (form) {
+        if (!form.code || !form.name || !form.weight) return Swal.fire('Error', 'Campos vacíos', 'error');
+        try {
+            const res = await fetch(`/teams/fighters/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(form)
+            });
+            const data = await res.json();
+            if (res.ok) {
+                location.reload();
+            } else {
+                Swal.fire('Error', data.message || 'Error al actualizar', 'error');
+            }
+        } catch (e) { 
+            console.error(e);
+            Swal.fire('Error', 'Error de red', 'error'); 
+        }
+    }
+}
+
+async function deleteFighter(id) {
+    const result = await Swal.fire({
+        title: '¿Confirmar eliminación?',
+        icon: 'warning',
+        showCancelButton: true
+    });
+    if (result.isConfirmed) {
+        try { fetch(`/teams/fighters/${id}`, { method: 'DELETE' }).then(() => location.reload()); }
+        catch (e) {}
     }
 }

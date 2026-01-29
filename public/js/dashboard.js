@@ -111,9 +111,10 @@ async function deleteTeam(id) {
 // --- Fighter CRUD ---
 async function editFighter(id, code, name, weight, teamId) {
     const html = `
+        <div class="text-left mb-2 text-xs text-gray-500">Formato: Lbs.Oz (Ej: 4.03 = 4 lbs 3 oz)</div>
         <input id="swal-f-code" class="swal2-input" placeholder="Código" value="${code}">
         <input id="swal-f-name" class="swal2-input" placeholder="Nombre" value="${name}">
-        <input id="swal-f-weight" type="number" step="0.01" class="swal2-input" placeholder="Peso (oz)" value="${weight}">
+        <input id="swal-f-weight" type="text" class="swal2-input" placeholder="Peso (Lbs.Oz)" value="${weight}">
         <select id="swal-f-team" class="swal2-input">${getTeamOptions(teamId)}</select>
     `;
 
@@ -140,8 +141,13 @@ async function editFighter(id, code, name, weight, teamId) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(form)
             });
-            if (res.ok) location.reload(); else Swal.fire('Error', '', 'error');
-        } catch (e) { Swal.fire('Error', '', 'error'); }
+            const data = await res.json();
+            if (res.ok) {
+                location.reload();
+            } else {
+                Swal.fire('Error', data.message || 'Error al actualizar', 'error');
+            }
+        } catch (e) { Swal.fire('Error', 'Error de red', 'error'); }
     }
 }
 

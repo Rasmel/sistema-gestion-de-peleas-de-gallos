@@ -32,8 +32,8 @@
             <button onclick="loadTeamData()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 shadow-sm transition-all">
                 <i class="fas fa-search"></i> Cargar Datos
             </button>
-            <button id="deleteTeamBtn" onclick="deleteSelectedOwner()" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 shadow-sm transition-all hidden">
-                <i class="fas fa-user-times"></i> Borrar Galpon
+            <button id="deleteTeamBtn" onclick="deleteCurrentOwner()" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 shadow-sm transition-all hidden">
+                <i class="fas fa-user-times"></i> Borrar Propietario
             </button>
             <button onclick="window.location.reload()" class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 shadow-sm transition-all">
                 <i class="fas fa-undo"></i> Limpiar
@@ -48,11 +48,28 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-gray-700 font-bold mb-2">Nombre del Propietario</label>
-                    <input type="text" id="ownerName" class="w-full border p-2 rounded focus:outline-none focus:border-blue-500" placeholder="Ej. Juan Pérez">
+                    <div class="flex gap-2">
+                        <input type="text" id="ownerName" class="w-full border p-2 rounded focus:outline-none focus:border-blue-500" placeholder="Ej. Juan Pérez">
+                        <div id="ownerActions" class="hidden flex gap-1 items-center">
+                            <button onclick="editCurrentOwner()" class="bg-blue-100 text-blue-600 p-2 rounded hover:bg-blue-200" title="Editar Propietario">
+                                <i class="fas fa-user-edit text-sm"></i>
+                            </button>
+                            <button onclick="deleteCurrentOwner()" class="bg-red-100 text-red-600 p-2 rounded hover:bg-red-200" title="Borrar Propietario">
+                                <i class="fas fa-user-times text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
                 </div>
                 <div>
                     <label class="block text-gray-700 font-bold mb-2">Nombre del Galpón</label>
-                    <input type="text" id="teamName" class="w-full border p-2 rounded focus:outline-none focus:border-blue-500" placeholder="Ej. Cobras Kai">
+                    <div class="flex gap-2">
+                        <input type="text" id="teamName" class="w-full border p-2 rounded focus:outline-none focus:border-blue-500" placeholder="Ej. Cobras Kai">
+                        <div id="teamActions" class="hidden flex gap-1 items-center">
+                            <button onclick="editCurrentTeam()" class="bg-blue-100 text-blue-600 p-2 rounded hover:bg-blue-200" title="Editar Galpón">
+                                <i class="fas fa-shield-alt text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -93,6 +110,10 @@
             </button>
         </div>
     </div>
+
+    <!-- Hidden data for select options in modals -->
+    <div id="ownersData" class="hidden"><%= JSON.stringify(owners) %></div>
+    <div id="teamsData" class="hidden"><%= JSON.stringify(teams) %></div>
 
     <script src="/js/registerTeam.js"></script>
 </body>

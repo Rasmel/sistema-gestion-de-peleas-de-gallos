@@ -84,7 +84,8 @@ module.exports = {
     getRegisterPage: async (req, res) => {
         try {
             const [teams] = await db.execute('SELECT * FROM teams ORDER BY name ASC');
-            res.render('registerTeam.html', { teams });
+            const [owners] = await db.execute('SELECT * FROM owners ORDER BY name ASC');
+            res.render('registerTeam.html', { teams, owners });
         } catch (err) {
             res.status(500).send('Error al cargar la página');
         }

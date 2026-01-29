@@ -6,6 +6,7 @@
     <title>Generar Peleas - Gestión de Peleas</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <link rel="stylesheet" href="/css/styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
@@ -23,9 +24,55 @@
             Se priorizará la mayor cantidad de peleas posible.
         </p>
 
-        <button id="generateBtn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-full shadow-lg text-xl transition transform hover:scale-105">
-            <i class="fas fa-random"></i> Generar Sorteo Ahora
-        </button>
+        <div class="flex flex-col md:flex-row justify-center gap-4 mb-6">
+            <button id="generateBtn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-full shadow-lg text-xl transition transform hover:scale-105">
+                <i class="fas fa-random"></i> Generar Sorteo Ahora
+            </button>
+
+            <button id="pdfBtn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-full shadow-lg text-xl transition transform hover:scale-105 hidden">
+                <i class="fas fa-file-pdf"></i> Descargar PDF
+            </button>
+        </div>
+
+        <!-- PDF Template (Hidden from view but present for html2canvas) -->
+        <div id="pdfWrapper" style="position: absolute; left: -9999px; top: 0;">
+            <div id="pdfContent" style="background: white; width: 750px; padding: 20px; border: 1px solid white;">
+                <div style="font-family: Arial, sans-serif;">
+                    <h1 style="text-align: center; color: #000; margin-bottom: 2px; font-size: 25px; text-transform: uppercase; font-weight: bold;">Redacción de Peleas</h1>
+                    <p style="text-align: center; margin-bottom: 15px; color: #000; font-weight: bold; font-size: 25px;" id="pdfDate"></p>
+                    
+                    <table style="width: 100%; border-collapse: collapse; font-size: 16px; table-layout: fixed; border: 1.5px solid #000;">
+                        <colgroup>
+                            <col style="width: 4%;">
+                            <col style="width: 15%;">
+                            <col style="width: 8%;">
+                            <col style="width: 8%;">
+                            <col style="width: 15%;">
+                            <col style="width: 15%;">
+                            <col style="width: 8%;">
+                            <col style="width: 8%;">
+                            <col style="width: 19%;">
+                        </colgroup>
+                        <thead>
+                            <tr style="background-color: #f3f4f6; border-bottom: 1px solid #000;">
+                                <th style="padding: 5px 2px; border: 1px solid #000; text-align: center;">N°</th>
+                                <th style="padding: 5px 2px; border: 1px solid #000; text-align: left;">Galpón 1</th>
+                                <th style="padding: 5px 2px; border: 1px solid #000; text-align: center;">Placa</th>
+                                <th style="padding: 5px 2px; border: 1px solid #000; text-align: center;">Peso</th>
+                                <th style="padding: 5px 2px; border: 1px solid #000; text-align: left;">Propietario</th>
+                                <th style="padding: 5px 2px; border: 1px solid #000; text-align: left; background-color: #fef2f2;">Galpón 2</th>
+                                <th style="padding: 5px 2px; border: 1px solid #000; text-align: center; background-color: #fef2f2;">Placa</th>
+                                <th style="padding: 5px 2px; border: 1px solid #000; text-align: center; background-color: #fef2f2;">Peso</th>
+                                <th style="padding: 5px 2px; border: 1px solid #000; text-align: left; background-color: #fef2f2;">Propietario</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pdfTableBody">
+                            <!-- Content will be injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
 
         <!-- Results Section -->
         <div id="resultsContainer" class="mt-8 <%= (fights.length > 0 || unpaired.length > 0) ? '' : 'hidden' %> text-left">
@@ -40,21 +87,23 @@
                                 <div class="relative flex justify-between items-center p-3 bg-gray-50 rounded border hover:bg-gray-100">
                                     <div class="absolute top-0 left-0 text-xs font-bold text-gray-400">#<%= fights.indexOf(fight) + 1 %></div>
                                     <div class="text-center w-5/12">
-                                        <div class="font-bold text-blue-700"><%= fight.f1_name %></div>
-                                        <div class="text-xs text-gray-500"><%= fight.f1_code %></div>
+                                        <div class="font-bold text-blue-700"><%= fight.f1_team_name %></div>
                                         <div class="font-mono font-bold text-sm mt-1">
                                             <%= fight.f1_weight_formateado %> 
                                         </div>
+                                        <div class="text-xs text-gray-500"><%= fight.f1_code %></div>
+                                        <div class="text-xs text-gray-500"><%= fight.f1_owner_name %></div>
                                     </div>
                                     <div class="text-center w-2/12 font-bold text-red-600 flex flex-col items-center">
                                         <span>VS</span>
                                     </div>
                                     <div class="text-center w-5/12">
-                                        <div class="font-bold text-blue-700"><%= fight.f2_name %></div>
-                                        <div class="text-xs text-gray-500"><%= fight.f2_code %></div>
+                                        <div class="font-bold text-blue-700"><%= fight.f2_team_name %></div>
                                         <div class="font-mono font-bold text-sm mt-1">
                                             <%= fight.f2_weight_formateado %> 
                                         </div>
+                                        <div class="text-xs text-gray-500"><%= fight.f2_code %></div>
+                                        <div class="text-xs text-gray-500"><%= fight.f2_owner_name %></div>
                                     </div>
                                 </div>
                             <% }); %>
@@ -72,10 +121,10 @@
                         <% if (unpaired.length > 0) { %>
                             <% unpaired.forEach(f => { %>
                                 <li>
-                                    <span class="font-bold"><%= f.name %></span> 
+                                    <span class="font-bold"><%= f.team_name %></span> 
                                     <span class="font-mono bg-yellow-100 px-1 rounded"><%= f.peso_formateado %></span>
                                     <span class="text-gray-400 text-xs">(<%= Math.floor(f.weight_oz) %>oz)</span>
-                                    - Galpón: <%= f.team_name %>
+                                    - Propietario: <%= f.owner_name %>
                                 </li>
                             <% }); %>
                         <% } else if (fights.length > 0) { %>

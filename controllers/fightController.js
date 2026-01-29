@@ -60,64 +60,55 @@ module.exports = {
             // RF-08: Get all fighters
             const fighters = await Fighter.getAll();
             
-            // Logic (RF-09, 10, 11)
-            // Priority:
-            // 1. Equal weight (diff = 0)
-            // 2. Diff <= 1 oz
-            // Max matches, min unpaired.
+            // Priority matches:
+            // 1. Equal weight (diff = 0) and different team
+            // 2. Diff <= 1 oz and different team
             
             // Sort fighters by weight to make finding neighbors easier
             fighters.sort((a, b) => parseFloat(a.weight_oz) - parseFloat(b.weight_oz));
 
             const matches = [];
-            const unpaired = new Set(fighters.map(f => f.id));
             const pairedIds = new Set();
 
-            // Helper to add match
-            const addMatch = (f1, f2) => {
-                matches.push({ p1: f1, p2: f2 });
-                pairedIds.add(f1.id);
-                pairedIds.add(f2.id);
-                unpaired.delete(f1.id);
-                unpaired.delete(f2.id);
-            };
-
-            // Pass 1: Exact matches (Greedy: check neighbor)
-            // We iterate and try to pair i and i+1 if equal.
-            // But wait, what if we have 3 equal weights? A, B, C. Pair A-B, C is left.
-            // Grouping by weight might be better for exact matches.
-            
-            let i = 0;
-            while (i < fighters.length - 1) {
-                // If already paired (shouldn't happen with simple iteration but good check)
-                if (pairedIds.has(fighters[i].id)) { i++; continue; }
-
+            // Pass 1: Exact matches (0 diff) - different teams
+            for (let i = 0; i < fighters.length; i++) {
+                if (pairedIds.has(fighters[i].id)) continue;
+                
                 const f1 = fighters[i];
-                const f2 = fighters[i+1];
+                // Look for an exact weight partner from a different team
+                for (let j = i + 1; j < fighters.length; j++) {
+                    if (pairedIds.has(fighters[j].id)) continue;
+                    const f2 = fighters[j];
 
-                if (Math.abs(f1.weight_oz - f2.weight_oz) === 0) {
-                    addMatch(f1, f2);
-                    i += 2; // skip both
-                } else {
-                    i++;
+                    if (f2.weight_oz > f1.weight_oz) break; // Weight increased
+
+                    if (f1.team_id !== f2.team_id) {
+                        matches.push({ p1: f1, p2: f2 });
+                        pairedIds.add(f1.id);
+                        pairedIds.add(f2.id);
+                        break;
+                    }
                 }
             }
 
-            // Pass 2: Diff <= 1 (Greedy on remainders)
-            // Get current unpaired list, sorted
-            const remaining = fighters.filter(f => !pairedIds.has(f.id));
-            
-            i = 0;
-            while (i < remaining.length - 1) {
-                const f1 = remaining[i];
-                const f2 = remaining[i+1];
+            // Pass 2: Diff <= 1.0 oz - different teams
+            for (let i = 0; i < fighters.length; i++) {
+                if (pairedIds.has(fighters[i].id)) continue;
                 
-                // Diff check
-                if (Math.abs(f1.weight_oz - f2.weight_oz) <= 1.0) {
-                    addMatch(f1, f2);
-                    i += 2;
-                } else {
-                    i++;
+                const f1 = fighters[i];
+                for (let j = i + 1; j < fighters.length; j++) {
+                    if (pairedIds.has(fighters[j].id)) continue;
+                    const f2 = fighters[j];
+
+                    const diff = Math.abs(f1.weight_oz - f2.weight_oz);
+                    if (diff > 1.0) break; // Too heavy from here
+
+                    if (f1.team_id !== f2.team_id) {
+                        matches.push({ p1: f1, p2: f2 });
+                        pairedIds.add(f1.id);
+                        pairedIds.add(f2.id);
+                        break;
+                    }
                 }
             }
 
