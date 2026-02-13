@@ -9,11 +9,22 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Ciudades table
+CREATE TABLE IF NOT EXISTS ciudades (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- Insert initial cities
+INSERT IGNORE INTO ciudades (nombre) VALUES ('Moquegua'), ('Ilo');
+
 -- Owners table (RF-04)
 CREATE TABLE IF NOT EXISTS owners (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ciudad_id INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (ciudad_id) REFERENCES ciudades(id) ON DELETE SET NULL
 );
 
 -- Teams table (RF-05)
@@ -73,3 +84,51 @@ DELETE FROM users WHERE username='admin';
 INSERT INTO users (username, password) VALUES ('admin', '$2b$10$xS/oNBcAVrCk/1HMcH1U3uwz8two7wT3MtNgumQ7gZcMOI/FwTRK2'); 
 -- NOTE: The password hash above is a specific placeholder. 
 -- I will run a script to update it to a valid 'admin123' hash.
+
+-- Sample data from fight_management.sql dump
+
+-- Insert sample owners (assigning cities randomly: Moquegua=1, Ilo=2)
+INSERT INTO owners (id, name, ciudad_id, created_at) VALUES
+(7, 'Javier Flores', 1, '2026-01-29 21:02:01'),
+(8, 'Hector Juarez', 2, '2026-01-29 21:03:20'),
+(10, 'Ivan Gutierrez', 1, '2026-01-29 21:07:34'),
+(11, 'Omar Santos', 2, '2026-01-29 23:42:47'),
+(12, 'Javier', 1, '2026-01-29 23:48:18');
+
+-- Insert sample teams
+INSERT INTO teams (id, name, owner_id, created_at) VALUES
+(7, 'Victoria', 7, '2026-01-29 21:02:01'),
+(8, 'Juarez', 8, '2026-01-29 21:03:20'),
+(10, 'La Rumba', 10, '2026-01-29 21:07:34'),
+(11, 'Torata', 11, '2026-01-29 23:42:47'),
+(12, 'Triple XXX', 7, '2026-01-29 23:48:18');
+
+-- Insert sample fighters
+INSERT INTO fighters (id, code, name, weight_oz, team_id, created_at) VALUES
+(17, '001', 'AjiSeco', 63.00, 7, '2026-01-29 21:02:01'),
+(18, '002', 'Negro', 67.00, 7, '2026-01-29 21:02:01'),
+(19, '003', 'Blanco', 58.00, 7, '2026-01-29 21:02:01'),
+(20, '005', 'Moro', 62.00, 8, '2026-01-29 21:03:20'),
+(21, '006', 'AjiSeco', 67.00, 8, '2026-01-29 21:03:20'),
+(22, '007', 'Giro', 59.00, 8, '2026-01-29 21:03:20'),
+(26, '3081', 'Moro', 56.00, 10, '2026-01-29 21:07:34'),
+(27, '1112', 'AjiSeco', 61.00, 10, '2026-01-29 21:07:34'),
+(28, '1113', 'Blanco', 62.00, 10, '2026-01-29 21:07:34'),
+(29, '025', 'Blanco', 64.00, 7, '2026-01-29 21:15:38'),
+(30, '254', 'Marron', 58.00, 8, '2026-01-29 22:21:11'),
+(31, '031', 'Negro', 55.00, 11, '2026-01-29 23:42:47'),
+(32, '032', 'Blanco', 60.00, 11, '2026-01-29 23:42:47'),
+(33, '033', 'Moro', 62.00, 11, '2026-01-29 23:42:47'),
+(34, '034', 'Negro', 63.00, 11, '2026-01-29 23:42:47'),
+(35, '0051', 'Blanco', 64.00, 12, '2026-01-29 23:48:18');
+
+-- Insert sample fights
+INSERT INTO fights (id, fighter1_id, fighter2_id, created_at) VALUES
+(567, 30, 19, '2026-02-11 14:38:14'),
+(568, 20, 28, '2026-02-11 14:38:14'),
+(569, 17, 34, '2026-02-11 14:38:14'),
+(570, 35, 29, '2026-02-11 14:38:14'),
+(571, 21, 18, '2026-02-11 14:38:14'),
+(572, 31, 26, '2026-02-11 14:38:14'),
+(573, 22, 32, '2026-02-11 14:38:14'),
+(574, 27, 33, '2026-02-11 14:38:14');

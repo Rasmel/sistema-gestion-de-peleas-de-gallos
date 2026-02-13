@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="/css/styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
@@ -24,13 +25,35 @@
             Se priorizará la mayor cantidad de peleas posible.
         </p>
 
+        <div class="flex flex-col md:flex-row justify-center gap-8 mb-8 bg-blue-50 p-6 rounded-xl border border-blue-100 shadow-sm max-w-2xl mx-auto">
+            <div class="flex items-center gap-3">
+                <span class="text-sm font-bold text-gray-700">Por Equipos</span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="modeTeam" class="sr-only peer">
+                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                </label>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <span class="text-sm font-bold text-gray-700">Por Ciudades</span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="modeCity" class="sr-only peer" checked>
+                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
+                </label>
+            </div>
+        </div>
+
         <div class="flex flex-col md:flex-row justify-center gap-4 mb-6">
             <button id="generateBtn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-full shadow-lg text-xl transition transform hover:scale-105">
                 <i class="fas fa-random"></i> Generar Sorteo Ahora
             </button>
 
             <button id="pdfBtn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-full shadow-lg text-xl transition transform hover:scale-105 hidden">
-                <i class="fas fa-file-pdf"></i> Descargar PDF
+                <i class="fas fa-file-pdf"></i> PDF
+            </button>
+
+            <button id="excelBtn" class="bg-green-700 hover:bg-green-800 text-white font-bold py-3 px-8 rounded-full shadow-lg text-xl transition transform hover:scale-105 hidden">
+                <i class="fas fa-file-excel"></i> Excel
             </button>
         </div>
 
@@ -41,17 +64,17 @@
                     <h1 style="text-align: center; color: #000; margin-bottom: 2px; font-size: 25px; text-transform: uppercase; font-weight: bold;">Redacción de Peleas</h1>
                     <p style="text-align: center; margin-bottom: 15px; color: #000; font-weight: bold; font-size: 25px;" id="pdfDate"></p>
                     
-                    <table style="width: 100%; border-collapse: collapse; font-size: 16px; table-layout: fixed; border: 1.5px solid #000;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 14px; border: 1.5px solid #000;">
                         <colgroup>
-                            <col style="width: 4%;">
-                            <col style="width: 15%;">
+                            <col style="width: 3%;">
+                            <col style="width: 16%;">
                             <col style="width: 8%;">
                             <col style="width: 8%;">
                             <col style="width: 15%;">
-                            <col style="width: 15%;">
+                            <col style="width: 16%;">
                             <col style="width: 8%;">
                             <col style="width: 8%;">
-                            <col style="width: 19%;">
+                            <col style="width: 18%;">
                         </colgroup>
                         <thead>
                             <tr style="background-color: #f3f4f6; border-bottom: 1px solid #000;">

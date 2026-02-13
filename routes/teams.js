@@ -23,6 +23,9 @@ router.get('/register', requirePageAuth, teamController.getRegisterPage);
 // API Transaccional
 router.post('/register-unified', requireAuth, teamController.registerUnified);
 
+// Cities
+router.get('/cities', requireAuth, teamController.getCities);
+
 // API CRUD APIs - JSON responses
 // Owners
 router.get('/owners', requireAuth, teamController.getOwners);

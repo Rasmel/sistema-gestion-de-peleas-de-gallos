@@ -10,10 +10,11 @@ module.exports = {
     },
     getAll: async () => {
         const [rows] = await db.execute(`
-            SELECT f.*, t.name as team_name, o.name as owner_name, t.owner_id
+            SELECT f.*, t.name as team_name, o.name as owner_name, t.owner_id, o.ciudad_id, c.nombre as ciudad_nombre
             FROM fighters f 
             JOIN teams t ON f.team_id = t.id 
             JOIN owners o ON t.owner_id = o.id
+            LEFT JOIN ciudades c ON o.ciudad_id = c.id
             ORDER BY o.name, t.name, f.name
         `);
         return rows;

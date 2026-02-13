@@ -57,60 +57,82 @@ module.exports = {
 
     generateFights: async (req, res) => {
         try {
+            const { matchingMode } = req.body; // 'city' or 'team'
+            
             // RF-08: Get all fighters
-            const fighters = await Fighter.getAll();
+            const allFighters = await Fighter.getAll();
             
-            // Priority matches:
-            // 1. Equal weight (diff = 0) and different team
-            // 2. Diff <= 1 oz and different team
-            
-            // Sort fighters by weight to make finding neighbors easier
-            fighters.sort((a, b) => parseFloat(a.weight_oz) - parseFloat(b.weight_oz));
+            const canMatch = (f1, f2) => {
+                const weightDiff = Math.abs(f1.weight_oz - f2.weight_oz);
+                if (weightDiff > 1.0) return false;
+
+                if (matchingMode === 'city') {
+                    if (!f1.ciudad_id || !f2.ciudad_id) return f1.team_id !== f2.team_id; 
+                    return f1.ciudad_id !== f2.ciudad_id;
+                } else {
+                    return f1.team_id !== f2.team_id;
+                }
+            };
+
+            // Build Adjacency List to find all potential partners for each fighter
+            const potentialPartners = new Map();
+            allFighters.forEach(f => potentialPartners.set(f.id, []));
+
+            for (let i = 0; i < allFighters.length; i++) {
+                for (let j = i + 1; j < allFighters.length; j++) {
+                    if (canMatch(allFighters[i], allFighters[j])) {
+                        potentialPartners.get(allFighters[i].id).push(allFighters[j]);
+                        potentialPartners.get(allFighters[j].id).push(allFighters[i]);
+                    }
+                }
+            }
 
             const matches = [];
             const pairedIds = new Set();
 
-            // Pass 1: Exact matches (0 diff) - different teams
-            for (let i = 0; i < fighters.length; i++) {
-                if (pairedIds.has(fighters[i].id)) continue;
-                
-                const f1 = fighters[i];
-                // Look for an exact weight partner from a different team
-                for (let j = i + 1; j < fighters.length; j++) {
-                    if (pairedIds.has(fighters[j].id)) continue;
-                    const f2 = fighters[j];
+            // HEURISTIC: Focus on fighters with the fewest options first (Degree-based matching)
+            // This maximizes the chance that "difficult" fighters get a partner.
+            
+            const findMatches = () => {
+                let changed = true;
+                while (changed) {
+                    changed = false;
+                    
+                    // Sort remaining fighters by how many available partners they have (ascending)
+                    const sessionFighters = allFighters
+                        .filter(f => !pairedIds.has(f.id))
+                        .map(f => ({
+                            ...f,
+                            options: potentialPartners.get(f.id).filter(p => !pairedIds.has(p.id))
+                        }))
+                        .sort((a, b) => a.options.length - b.options.length);
 
-                    if (f2.weight_oz > f1.weight_oz) break; // Weight increased
+                    for (const f1 of sessionFighters) {
+                        if (f1.options.length === 0) continue;
 
-                    if (f1.team_id !== f2.team_id) {
+                        // Identify the best partner for f1: 
+                        // Those with the same weight get priority, then those with the fewest options
+                        const bestPartners = f1.options.sort((a, b) => {
+                            const diffA = Math.abs(f1.weight_oz - a.weight_oz);
+                            const diffB = Math.abs(f1.weight_oz - b.weight_oz);
+                            if (diffA !== diffB) return diffA - diffB;
+                            
+                            const optionsA = potentialPartners.get(a.id).filter(p => !pairedIds.has(p.id)).length;
+                            const optionsB = potentialPartners.get(b.id).filter(p => !pairedIds.has(p.id)).length;
+                            return optionsA - optionsB;
+                        });
+
+                        const f2 = bestPartners[0];
                         matches.push({ p1: f1, p2: f2 });
                         pairedIds.add(f1.id);
                         pairedIds.add(f2.id);
-                        break;
+                        changed = true;
+                        break; // Re-sort and re-evaluate counts after each match
                     }
                 }
-            }
+            };
 
-            // Pass 2: Diff <= 1.0 oz - different teams
-            for (let i = 0; i < fighters.length; i++) {
-                if (pairedIds.has(fighters[i].id)) continue;
-                
-                const f1 = fighters[i];
-                for (let j = i + 1; j < fighters.length; j++) {
-                    if (pairedIds.has(fighters[j].id)) continue;
-                    const f2 = fighters[j];
-
-                    const diff = Math.abs(f1.weight_oz - f2.weight_oz);
-                    if (diff > 1.0) break; // Too heavy from here
-
-                    if (f1.team_id !== f2.team_id) {
-                        matches.push({ p1: f1, p2: f2 });
-                        pairedIds.add(f1.id);
-                        pairedIds.add(f2.id);
-                        break;
-                    }
-                }
-            }
+            findMatches();
 
             // Save to DB
             await Fight.deleteAll(); // Clear old
@@ -118,7 +140,7 @@ module.exports = {
                 await Fight.create(m.p1.id, m.p2.id);
             }
 
-            // Get updated list from DB (RF-12 wants to show results)
+            // Get updated list from DB
             let savedFights = await Fight.getAll();
             const formatWeight = (total) => {
                 const lbs = Math.floor(total / 16);
@@ -132,7 +154,7 @@ module.exports = {
                 f2_weight_formateado: formatWeight(m.f2_weight)
             }));
 
-            const unpairedList = fighters.filter(f => !pairedIds.has(f.id)).map(f => ({
+            const unpairedList = allFighters.filter(f => !pairedIds.has(f.id)).map(f => ({
                 ...f,
                 peso_formateado: formatWeight(f.weight_oz)
             }));

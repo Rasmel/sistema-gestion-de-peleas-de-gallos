@@ -11,6 +11,7 @@ async function loadTeamData() {
             document.getElementById('ownerId').value = data.owner.id;
             document.getElementById('ownerName').value = data.owner.name;
             document.getElementById('teamName').value = data.team.name;
+            document.getElementById('citySelect').value = data.owner.ciudad_id || '';
 
             // Show actions for owner and team
             document.getElementById('ownerActions').classList.remove('hidden');
@@ -90,9 +91,10 @@ async function submitForm() {
     const teamId = document.getElementById('teamId').value;
     const ownerName = document.getElementById('ownerName').value;
     const teamName = document.getElementById('teamName').value;
+    const ciudadId = document.getElementById('citySelect').value;
     
-    if (!ownerName || !teamName) {
-        return Swal.fire('Error', 'El nombre de propietario y galpón son obligatorios', 'error');
+    if (!ownerName || !teamName || !ciudadId) {
+        return Swal.fire('Error', 'El nombre de propietario, galpón y ciudad son obligatorios', 'error');
     }
 
     const rows = document.querySelectorAll('.fighter-row');
@@ -145,7 +147,7 @@ async function submitForm() {
         const response = await fetch('/teams/register-unified', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ teamId, ownerName, teamName, fighters })
+            body: JSON.stringify({ teamId, ownerName, teamName, fighters, ciudadId })
         });
         const data = await response.json();
 

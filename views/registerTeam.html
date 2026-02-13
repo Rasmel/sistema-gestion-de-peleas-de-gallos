@@ -71,6 +71,15 @@
                         </div>
                     </div>
                 </div>
+                <div>
+                    <label class="block text-gray-700 font-bold mb-2">Ciudad</label>
+                    <select id="citySelect" class="w-full border p-2 rounded focus:outline-none focus:border-blue-500">
+                        <option value="">-- Seleccionar Ciudad --</option>
+                        <% ciudades.forEach(c => { %>
+                            <option value="<%= c.id %>"><%= c.nombre %></option>
+                        <% }); %>
+                    </select>
+                </div>
             </div>
         </div>
 

@@ -85,9 +85,19 @@ module.exports = {
         try {
             const [teams] = await db.execute('SELECT * FROM teams ORDER BY name ASC');
             const [owners] = await db.execute('SELECT * FROM owners ORDER BY name ASC');
-            res.render('registerTeam.html', { teams, owners });
+            const [ciudades] = await db.execute('SELECT * FROM ciudades ORDER BY nombre ASC');
+            res.render('registerTeam.html', { teams, owners, ciudades });
         } catch (err) {
             res.status(500).send('Error al cargar la página');
+        }
+    },
+
+    getCities: async (req, res) => {
+        try {
+            const [rows] = await db.execute('SELECT * FROM ciudades ORDER BY nombre ASC');
+            res.json(rows);
+        } catch (err) {
+            res.status(500).json({ success: false });
         }
     },
 
@@ -114,14 +124,16 @@ module.exports = {
 
     // --- Unified Registration (RF-03 to RF-07) ---
     registerUnified: async (req, res) => {
-        const { teamId, ownerName, teamName, fighters } = req.body;
+        const { teamId, ownerName, teamName, fighters, ciudadId } = req.body;
 
-        if (!ownerName || !teamName || !fighters || fighters.length === 0) {
-            return res.status(400).json({ success: false, message: 'Faltan campos obligatorios' });
+        if (!ownerName || !teamName || !fighters || fighters.length === 0 || !ciudadId) {
+            return res.status(400).json({ success: false, message: 'Faltan campos obligatorios (Propietario, Galpón, Colores y Ciudad)' });
         }
 
         try {
             // --- VALIDATION PHASE (Before any DB change) ---
+            
+            // ... (rest of validation) ...
             
             // 1. Validate all fighter weights and codes in current request
             const seenCodes = new Set();
@@ -138,7 +150,8 @@ module.exports = {
                         message: `El peso "${f.weight}" de ${f.name} no es válido. Las onzas no pueden ser 16 o más.` 
                     });
                 }
-
+                
+                // ... (existing code for duplicate checks) ...
                 // Internal duplicates
                 const upperCode = f.code.trim().toUpperCase();
                 if (seenCodes.has(upperCode)) {
@@ -172,8 +185,9 @@ module.exports = {
             const [existingOwners] = await db.execute('SELECT id FROM owners WHERE name = ?', [ownerName]);
             if (existingOwners.length > 0) {
                 finalOwnerId = existingOwners[0].id;
+                await Owner.update(finalOwnerId, ownerName, ciudadId);
             } else {
-                finalOwnerId = await Owner.create(ownerName);
+                finalOwnerId = await Owner.create(ownerName, ciudadId);
             }
 
             // 2. Handle Team
@@ -210,16 +224,16 @@ module.exports = {
     },
     createOwner: async (req, res) => {
         try {
-            const { name } = req.body;
-            await Owner.create(name);
+            const { name, ciudadId } = req.body;
+            await Owner.create(name, ciudadId);
             res.json({ success: true });
         } catch (e) { res.status(500).json({ success: false, error: e.message }); }
     },
     updateOwner: async (req, res) => {
         try {
             const { id } = req.params;
-            const { name } = req.body;
-            await Owner.update(id, name);
+            const { name, ciudadId } = req.body;
+            await Owner.update(id, name, ciudadId);
             res.json({ success: true });
         } catch (e) { res.status(500).json({ success: false, error: e.message }); }
     },

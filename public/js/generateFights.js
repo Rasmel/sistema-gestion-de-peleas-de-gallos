@@ -5,12 +5,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const matchesList = document.getElementById('matchesList');
     if (matchesList.children.length > 0 && !matchesList.querySelector('p.italic')) {
         document.getElementById('pdfBtn').classList.remove('hidden');
+        document.getElementById('excelBtn').classList.remove('hidden');
     }
+
+    // Toggle logic for matching mode
+    const modeTeam = document.getElementById('modeTeam');
+    const modeCity = document.getElementById('modeCity');
+
+    modeTeam.addEventListener('change', () => {
+        if (modeTeam.checked) {
+            modeCity.checked = false;
+        } else {
+            modeCity.checked = true; // Mantener siempre uno activo
+        }
+    });
+
+    modeCity.addEventListener('change', () => {
+        if (modeCity.checked) {
+            modeTeam.checked = false;
+        } else {
+            modeTeam.checked = true; // Mantener siempre uno activo
+        }
+    });
+
+    // Ensure one is always active if desired, but user said "if you deactivate one..."
+    // Let's stick to their specific request.
 });
 
 document.getElementById('generateBtn').addEventListener('click', async () => {
+    const matchingMode = document.getElementById('modeCity').checked ? 'city' : 'team';
+    
     Swal.fire({
-        title: 'Generando sorteo...',
+        title: `Generando sorteo por ${matchingMode === 'city' ? 'ciudades' : 'equipos'}...`,
         timerProgressBar: true,
         didOpen: () => {
             Swal.showLoading();
@@ -20,7 +46,8 @@ document.getElementById('generateBtn').addEventListener('click', async () => {
     try {
         const response = await fetch('/fights/generate', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ matchingMode })
         });
         const data = await response.json();
 
@@ -29,6 +56,7 @@ document.getElementById('generateBtn').addEventListener('click', async () => {
             currentFights = data.fights;
             renderResults(data.fights, data.unpaired);
             document.getElementById('pdfBtn').classList.remove('hidden');
+            document.getElementById('excelBtn').classList.remove('hidden');
         } else {
             Swal.fire('Error', data.message, 'error');
         }
@@ -43,26 +71,29 @@ document.getElementById('pdfBtn').addEventListener('click', () => {
     generatePDF();
 });
 
-function generatePDF() {
-    const element = document.getElementById('pdfContent');
-    const tableBody = document.getElementById('pdfTableBody');
-    const pdfDate = document.getElementById('pdfDate');
-    
-    // Fill Date
-    const now = new Date();
-    pdfDate.innerText = `Generado el: ${now.toLocaleDateString()} ${now.toLocaleTimeString()}`;
+document.getElementById('excelBtn').addEventListener('click', () => {
+    exportToExcel();
+});
 
-    // Fill table if we have currentFights
-    // If currentFights is empty but there are elements in matchesList, we might need to scrape them or rely on the fact that AJAX always fills currentFights.
-    // However, if the page was loaded with SSR, currentFights will be empty.
-    // Let's improve this:
+function exportToExcel() {
+    const tableBody = document.getElementById('pdfTableBody');
+    // We reuse the logic to fill the hidden table so we have the same data
+    generatePDFDataOnly(); 
+
+    const table = document.querySelector('#pdfContent table');
+    const wb = XLSX.utils.table_to_book(table, { sheet: "Sorteo de Peleas" });
     
+    const now = new Date();
+    const fileName = `Sorteo_Peleas_${now.getTime()}.xlsx`;
+    XLSX.writeFile(wb, fileName);
+}
+
+function generatePDFDataOnly() {
+    const tableBody = document.getElementById('pdfTableBody');
     tableBody.innerHTML = '';
     
-    // If currentFights is empty, try to get data from the DOM (SSR case)
     let fightsToPrint = [...currentFights];
     if (fightsToPrint.length === 0) {
-        // Simple scraping for SSR elements if currentFights is empty
         const matches = document.querySelectorAll('#matchesList > div.relative');
         matches.forEach((match) => {
             const divs = match.querySelectorAll('.w-5\\/12');
@@ -72,13 +103,13 @@ function generatePDF() {
             fightsToPrint.push({
                 f1_team_name: f1.querySelector('.font-bold').innerText,
                 f1_weight_formateado: f1.querySelector('.font-mono').innerText,
-                f1_code: f1.querySelectorAll('.text-xs')[1]?.innerText || '', 
-                f1_owner_name: f1.querySelectorAll('.text-xs')[2]?.innerText || f1.querySelectorAll('.text-xs')[1]?.innerText || '',
+                f1_code: f1.querySelectorAll('.text-xs')[0]?.innerText || '', 
+                f1_owner_name: f1.querySelectorAll('.text-xs')[1]?.innerText || '',
                 
                 f2_team_name: f2.querySelector('.font-bold').innerText,
                 f2_weight_formateado: f2.querySelector('.font-mono').innerText,
-                f2_code: f2.querySelectorAll('.text-xs')[0].innerText,
-                f2_owner_name: f2.querySelectorAll('.text-xs')[1].innerText,
+                f2_code: f2.querySelectorAll('.text-xs')[0]?.innerText || '',
+                f2_owner_name: f2.querySelectorAll('.text-xs')[1]?.innerText || '',
             });
         });
     }
@@ -88,17 +119,29 @@ function generatePDF() {
         tr.style.pageBreakInside = 'avoid';
         tr.innerHTML = `
             <td style="padding: 5px 2px; border: 1px solid #000; text-align: center;">${i + 1}</td>
-            <td style="padding: 5px 2px; border: 1px solid #000; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${f.f1_team_name}</td>
+            <td style="padding: 5px 2px; border: 1px solid #000; font-weight: bold; word-break: break-word;">${f.f1_team_name}</td>
             <td style="padding: 5px 2px; border: 1px solid #000; text-align: center;">${f.f1_code}</td>
             <td style="padding: 5px 2px; border: 1px solid #000; text-align: center; font-weight: bold;">${f.f1_weight_formateado || formatWeight(f.f1_weight)}</td>
-            <td style="padding: 5px 2px; border: 1px solid #000; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${f.f1_owner_name}</td>
-            <td style="padding: 5px 2px; border: 1px solid #000; font-weight: bold; background-color: #fef2f2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${f.f2_team_name}</td>
+            <td style="padding: 5px 2px; border: 1px solid #000; word-break: break-word;">${f.f1_owner_name}</td>
+            <td style="padding: 5px 2px; border: 1px solid #000; font-weight: bold; background-color: #fef2f2; word-break: break-word;">${f.f2_team_name}</td>
             <td style="padding: 5px 2px; border: 1px solid #000; text-align: center; background-color: #fef2f2;">${f.f2_code}</td>
             <td style="padding: 5px 2px; border: 1px solid #000; text-align: center; background-color: #fef2f2; font-weight: bold;">${f.f2_weight_formateado || formatWeight(f.f2_weight)}</td>
-            <td style="padding: 5px 2px; border: 1px solid #000; background-color: #fef2f2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${f.f2_owner_name}</td>
+            <td style="padding: 5px 2px; border: 1px solid #000; background-color: #fef2f2; word-break: break-word;">${f.f2_owner_name}</td>
         `;
         tableBody.appendChild(tr);
     });
+}
+
+function generatePDF() {
+    const element = document.getElementById('pdfContent');
+    const pdfDate = document.getElementById('pdfDate');
+    
+    // Fill Date
+    const now = new Date();
+    pdfDate.innerText = `Generado el: ${now.toLocaleDateString()} ${now.toLocaleTimeString()}`;
+
+    // Fill table data
+    generatePDFDataOnly();
 
     const opt = {
         margin:       [0.5, 0.4, 0.5, 0.4], // T, L, B, R
