@@ -12,30 +12,18 @@
 </head>
 <body class="bg-gray-100 min-h-screen">
     
-    <!-- Navbar -->
-    <nav class="bg-blue-800 text-white p-4 shadow-lg">
-        <div class="container mx-auto flex justify-between items-center">
-            <h1 class="text-xl font-bold">Sistema de Gestión de Peleas</h1>
-            <div class="flex items-center space-x-4">
-                <span>Bienvenido, <%= user %></span>
-                <a href="/auth/logout" class="bg-red-500 hover:bg-red-700 px-3 py-1 rounded text-sm">Cerrar Sesión</a>
-            </div>
-        </div>
-    </nav>
+    <div id="sidebar-placeholder"></div>
 
-    <div class="container mx-auto p-6">
-        
-        <!-- Actions -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-            <div class="bg-white p-6 rounded shadow cursor-pointer hover:shadow-lg transition" onclick="window.location.href='/teams/register'">
-                <h3 class="text-lg font-bold text-blue-800 mb-2"><i class="fas fa-plus-circle"></i> Registro Unificado</h3>
-                <p class="text-gray-600">Registrar Propietario, Galpón y Colores en un solo paso.</p>
+    <div class="ml-16 transition-all duration-300" id="main-content">
+        <!-- Top Header -->
+        <header class="bg-white shadow-sm p-4 flex justify-between items-center mb-6">
+            <h2 class="text-xl font-bold text-gray-800">Dashboard</h2>
+            <div class="flex items-center space-x-4">
+                <span id="username-display" class="font-bold text-gray-700"></span>
+                <a href="/auth/logout" class="text-red-500 hover:text-red-700"><i class="fas fa-sign-out-alt"></i></a>
             </div>
-            <div class="bg-white p-6 rounded shadow cursor-pointer hover:shadow-lg transition" onclick="window.location.href='/fights/generate'">
-                <h3 class="text-lg font-bold text-green-800 mb-2"><i class="fas fa-fist-raised"></i> Generar Peleas</h3>
-                <p class="text-gray-600">Realizar sorteo y emparejamiento automático por peso.</p>
-            </div>
-        </div>
+        </header>
+
 
         <!-- Data List (Combined) -->
         <div class="bg-white p-6 rounded shadow-lg overflow-x-auto">
@@ -49,45 +37,23 @@
             <table class="w-full text-sm text-left border-collapse">
                 <thead class="bg-blue-50 text-blue-900 border-b-2 border-blue-200">
                     <tr>
+                        <th class="px-4 py-3 font-bold uppercase tracking-wider">N°</th>
                         <th class="px-4 py-3 font-bold uppercase tracking-wider">Propietario</th>
                         <th class="px-4 py-3 font-bold uppercase tracking-wider">Galpon</th>
                         <th class="px-4 py-3 font-bold uppercase tracking-wider">Código</th>
                         <th class="px-4 py-3 font-bold uppercase tracking-wider">Color</th>
                         <th class="px-4 py-3 font-bold uppercase tracking-wider">Peso (Lbs)</th>
+                        <th class="px-4 py-3 font-bold uppercase tracking-wider text-right">Acciones</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-200">
-                    <% fighters.forEach(fighter => { %>
-                    <tr class="hover:bg-blue-50 transition-colors">
-                        <td class="px-4 py-3">
-                            <div class="flex items-center justify-between group">
-                                <span><%= fighter.owner_name %></span>
-                            </div>
-                        </td>
-                        <td class="px-4 py-3">
-                            <div class="flex items-center justify-between group">
-                                <span class="font-medium text-gray-700"><%= fighter.team_name %></span>
-                            </div>
-                        </td>
-                        <td class="px-4 py-3">
-                            <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-mono"><%= fighter.code %></span>
-                        </td>
-                        <td class="px-4 py-3 font-bold text-gray-900"><%= fighter.name %></td>
-                        <td class="px-4 py-3">
-                            <span class="text-blue-600 font-bold"><%= fighter.peso_formateado %></span>
-                        </td>
-                    </tr>
-                    <% }) %>
-                    <% if (fighters.length === 0) { %>
-                        <tr>
-                            <td colspan="5" class="px-4 py-8 text-center text-gray-500 italic">No hay registros encontrados. Usa el Registro Unificado para comenzar.</td>
-                        </tr>
-                    <% } %>
+                <tbody id="fighters-table-body" class="divide-y divide-gray-200">
+                    <!-- Loaded via JS -->
                 </tbody>
             </table>
         </div>
     </div>
     </div>
 
+    <script src="/js/sidebar.js"></script>
+    <script src="/js/dashboard.js"></script>
 </body>
-</html>

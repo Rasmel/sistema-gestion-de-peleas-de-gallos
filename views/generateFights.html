@@ -12,15 +12,15 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body class="bg-gray-100 min-h-screen">
-    <nav class="bg-blue-800 text-white p-4">
-        <div class="container mx-auto flex justify-between">
-            <h1 class="text-xl font-bold">Generación de Peleas (Sorteo)</h1>
-            <a href="/dashboard" class="bg-gray-600 hover:bg-gray-700 px-3 py-1 rounded text-sm">Volver</a>
-        </div>
-    </nav>
+    <div id="sidebar-placeholder"></div>
 
-    <div class="container mx-auto p-6 text-center">
-        <p class="mb-6 text-gray-700 max-w-2xl mx-auto">
+    <div class="ml-16 transition-all duration-300" id="main-content">
+        <header class="bg-white shadow-sm p-4 flex justify-between items-center mb-6">
+            <h2 class="text-xl font-bold text-gray-800">Generación de Peleas (Sorteo)</h2>
+        </header>
+
+        <div class="container mx-auto px-6 text-center">
+            <p class="mb-6 text-gray-700 max-w-2xl mx-auto">
             El sistema emparejará automáticamente a los colores basándose en su peso (diferencia máxima de 1 oz).
             Se priorizará la mayor cantidad de peleas posible.
         </p>
@@ -98,41 +98,14 @@
         </div>
 
         <!-- Results Section -->
-        <div id="resultsContainer" class="mt-8 <%= (fights.length > 0 || unpaired.length > 0) ? '' : 'hidden' %> text-left">
+        <div id="resultsContainer" class="mt-8 hidden text-left">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                 
                 <!-- Matches -->
                 <div class="bg-white p-6 rounded shadow-lg border-t-4 border-green-500">
                     <h2 class="text-2xl font-bold mb-4 text-green-800">Relacion de Peleas</h2>
                     <div id="matchesList" class="space-y-3">
-                        <% if (fights.length > 0) { %>
-                            <% fights.forEach(fight => { %>
-                                <div class="relative flex justify-between items-center p-3 bg-gray-50 rounded border hover:bg-gray-100">
-                                    <div class="absolute top-0 left-0 text-xs font-bold text-gray-400">#<%= fights.indexOf(fight) + 1 %></div>
-                                    <div class="text-center w-5/12">
-                                        <div class="font-bold text-blue-700"><%= fight.f1_team_name %></div>
-                                        <div class="font-mono font-bold text-sm mt-1">
-                                            <%= fight.f1_weight_formateado %> 
-                                        </div>
-                                        <div class="text-xs text-gray-500"><%= fight.f1_code %></div>
-                                        <div class="text-xs text-gray-500"><%= fight.f1_owner_name %></div>
-                                    </div>
-                                    <div class="text-center w-2/12 font-bold text-red-600 flex flex-col items-center">
-                                        <span>VS</span>
-                                    </div>
-                                    <div class="text-center w-5/12">
-                                        <div class="font-bold text-blue-700"><%= fight.f2_team_name %></div>
-                                        <div class="font-mono font-bold text-sm mt-1">
-                                            <%= fight.f2_weight_formateado %> 
-                                        </div>
-                                        <div class="text-xs text-gray-500"><%= fight.f2_code %></div>
-                                        <div class="text-xs text-gray-500"><%= fight.f2_owner_name %></div>
-                                    </div>
-                                </div>
-                            <% }); %>
-                        <% } else { %>
-                            <p class="text-gray-500 italic">No se han generado peleas aún.</p>
-                        <% } %>
+                        <!-- Loaded via JS -->
                     </div>
                 </div>
 
@@ -141,18 +114,7 @@
                     <h2 class="text-2xl font-bold mb-4 text-yellow-800">Colores Sin Emparejar</h2>
                     <p class="text-sm text-gray-500 mb-4">No cumplen con el criterio de peso (max diff 1 oz).</p>
                     <ul id="unpairedList" class="list-disc pl-5 space-y-2 text-gray-700">
-                        <% if (unpaired.length > 0) { %>
-                            <% unpaired.forEach(f => { %>
-                                <li>
-                                    <span class="font-bold"><%= f.team_name %></span> 
-                                    <span class="font-mono bg-yellow-100 px-1 rounded"><%= f.peso_formateado %></span>
-                                    <span class="text-gray-400 text-xs">(<%= Math.floor(f.weight_oz) %>oz)</span>
-                                    - Propietario: <%= f.owner_name %>
-                                </li>
-                            <% }); %>
-                        <% } else if (fights.length > 0) { %>
-                            <li class="text-green-600 italic">¡Todos los colores fueron emparejados!</li>
-                        <% } %>
+                        <!-- Loaded via JS -->
                     </ul>
                 </div>
 
@@ -161,5 +123,6 @@
     </div>
 
     <script src="/js/generateFights.js"></script>
+    <script src="/js/sidebar.js"></script>
 </body>
 </html>

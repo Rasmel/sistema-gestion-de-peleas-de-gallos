@@ -1,12 +1,14 @@
 const bcrypt = require('bcrypt');
 const User = require('../models/user');
 
+const path = require('path');
+
 module.exports = {
     loginPage: (req, res) => {
         if (req.session.userId) {
             return res.redirect('/dashboard');
         }
-        res.render('login.html');
+        res.sendFile(path.join(__dirname, '../views/login.html'));
     },
 
     login: async (req, res) => {

@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const path = require('path');
 
 router.get('/', (req, res) => {
     if (req.session.userId) {
@@ -10,12 +11,15 @@ router.get('/', (req, res) => {
 });
 
 router.get('/dashboard', (req, res) => {
-    // Rely on Auth check in controller or middleware.
-    // For simplicity, let's redirect to specific controller that handles dashboard
     if (!req.session.userId) return res.redirect('/auth/login');
-    // Dispatch to team controller for dashboard data
+    res.sendFile(path.join(__dirname, '../views/dashboard.html'));
+});
+
+// API endpoint for dashboard data
+router.get('/api/dashboard', async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: 'Unauthorized' });
     const teamController = require('../controllers/teamController');
-    teamController.getDashboard(req, res);
+    teamController.getDashboardData(req, res);
 });
 
 module.exports = router;

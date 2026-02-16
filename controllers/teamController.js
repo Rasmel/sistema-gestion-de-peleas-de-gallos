@@ -53,51 +53,45 @@ function fromTotalOz(total) {
 }
 
 module.exports = {
-    // --- Dashboard & Views ---
-    getDashboard: async (req, res) => {
+    // --- Dashboard & Data ---
+    getDashboardData: async (req, res) => {
         try {
             const owners = await Owner.getAll();
             const teams = await Team.getAll();
             const fighters = await Fighter.getAll();
             
-            // Debug each fighter
             fighters.forEach(f => {
                 const total = parseFloat(f.weight_oz || 0);
                 const lbs = Math.floor(total / 16);
                 const oz = (total % 16).toFixed(0).padStart(2, '0');
                 f.peso_formateado = `${lbs}.${oz}`;
-                console.log(`DEBUG: ${f.name} - Peso: ${f.peso_formateado}`);
             });
             
-            res.render('dashboard.html', { 
+            res.json({ 
                 owners, 
                 teams, 
                 fighters, 
                 user: req.session.username 
             });
         } catch (err) {
-            console.error('Error in getDashboard:', err);
-            res.status(500).send('Error loading dashboard');
+            console.error('Error in getDashboardData:', err);
+            res.status(500).json({ error: 'Error loading dashboard data' });
         }
     },
 
     getRegisterPage: async (req, res) => {
+        const path = require('path');
+        res.sendFile(path.join(__dirname, '../views/registerTeam.html'));
+    },
+
+    getRegisterData: async (req, res) => {
         try {
             const [teams] = await db.execute('SELECT * FROM teams ORDER BY name ASC');
             const [owners] = await db.execute('SELECT * FROM owners ORDER BY name ASC');
             const [ciudades] = await db.execute('SELECT * FROM ciudades ORDER BY nombre ASC');
-            res.render('registerTeam.html', { teams, owners, ciudades });
+            res.json({ teams, owners, ciudades });
         } catch (err) {
-            res.status(500).send('Error al cargar la página');
-        }
-    },
-
-    getCities: async (req, res) => {
-        try {
-            const [rows] = await db.execute('SELECT * FROM ciudades ORDER BY nombre ASC');
-            res.json(rows);
-        } catch (err) {
-            res.status(500).json({ success: false });
+            res.status(500).json({ error: 'Error al cargar los datos' });
         }
     },
 
@@ -214,6 +208,15 @@ module.exports = {
         } catch (error) {
             console.error(error);
             res.status(500).json({ success: false, message: 'Error en el servidor: ' + error.message });
+        }
+    },
+
+    getCities: async (req, res) => {
+        try {
+            const [rows] = await db.execute('SELECT * FROM ciudades ORDER BY nombre ASC');
+            res.json(rows);
+        } catch (err) {
+            res.status(500).json({ error: 'Error al cargar ciudades' });
         }
     },
 

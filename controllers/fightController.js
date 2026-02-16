@@ -1,8 +1,14 @@
 const Fighter = require('../models/fighter');
 const Fight = require('../models/fight');
 
+const path = require('path');
+
 module.exports = {
     getGeneratePage: async (req, res) => {
+        res.sendFile(path.join(__dirname, '../views/generateFights.html'));
+    },
+
+    getGenerateData: async (req, res) => {
         try {
             const formatWeight = (total) => {
                 const lbs = Math.floor(total / 16);
@@ -21,37 +27,26 @@ module.exports = {
 
             // 2. Identify who is paired to find who is NOT
             const pairedIds = new Set();
-            savedFights.forEach(f => {
-                // Assuming f contains participant IDs or we can fetch them
-                // Actually Fight.getAll returns names and weights, but maybe not IDs of fighters directly?
-                // Let's check models/fight.js
-            });
-
-            // Re-fetch all fighters to find unpaired ones
-            const allFighters = await Fighter.getAll();
-            
-            // To find paired IDs correctly, we might need fighter IDs in Fight.getAll
-            // Let's assume we have them or add them.
-            // Wait, I'll just check who is in the fights table.
             const [rows] = await require('../config/database').execute('SELECT fighter1_id, fighter2_id FROM fights');
             rows.forEach(r => {
                 pairedIds.add(r.fighter1_id);
                 pairedIds.add(r.fighter2_id);
             });
 
+            const allFighters = await Fighter.getAll();
             const unpairedList = allFighters.filter(f => !pairedIds.has(f.id)).map(f => ({
                 ...f,
                 peso_formateado: formatWeight(f.weight_oz)
             }));
 
-            res.render('generateFights.html', { 
+            res.json({ 
                 fights: savedFights, 
                 unpaired: unpairedList, 
-                generated: savedFights.length > 0 || unpairedList.length > 0 
+                user: req.session.username 
             });
         } catch (error) {
             console.error(error);
-            res.status(500).send('Error loading page');
+            res.status(500).json({ error: 'Error loading generation data' });
         }
     },
 

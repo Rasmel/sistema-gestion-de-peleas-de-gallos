@@ -1,3 +1,159 @@
+let globalTeams = [];
+let globalOwners = [];
+let allFightersData = [];
+let currentPage = 1;
+const recordsPerPage = 10;
+
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const response = await fetch('/teams/api/register-data');
+        const data = await response.json();
+
+        if (data.error) {
+            window.location.href = '/auth/login';
+            return;
+        }
+
+        globalTeams = data.teams || [];
+        globalOwners = data.owners || [];
+
+        const teamSelector = document.getElementById('teamSelector');
+        const citySelect = document.getElementById('citySelect');
+
+        if (data.teams) {
+            data.teams.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t.id;
+                opt.textContent = t.name;
+                teamSelector.appendChild(opt);
+            });
+        }
+
+        if (data.ciudades) {
+            data.ciudades.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.nombre;
+                citySelect.appendChild(opt);
+            });
+        }
+
+        // Load preview table
+        loadPreviewTable();
+
+        // Add change listener to teamSelector
+        document.getElementById('teamSelector').addEventListener('change', () => {
+            const teamId = document.getElementById('teamSelector').value;
+            if (teamId) {
+                loadTeamData();
+            } else {
+                // Clear form when selecting "-- Nuevo Registro --"
+                document.getElementById('ownerName').value = '';
+                document.getElementById('teamName').value = '';
+                document.getElementById('teamId').value = '';
+                document.getElementById('ownerId').value = '';
+                document.getElementById('fightersContainer').innerHTML = '';
+                addFighterRow();
+                document.getElementById('deleteTeamBtn').classList.add('hidden');
+            }
+        });
+    } catch (error) {
+        console.error('Error loading initial data:', error);
+    }
+
+    // Pagination listeners
+    document.getElementById('prev-btn').addEventListener('click', () => {
+        if (currentPage > 1) {
+            currentPage--;
+            renderPreviewPage();
+        }
+    });
+
+    document.getElementById('next-btn').addEventListener('click', () => {
+        const totalPages = Math.ceil(allFightersData.length / recordsPerPage);
+        if (currentPage < totalPages) {
+            currentPage++;
+            renderPreviewPage();
+        }
+    });
+});
+
+async function loadPreviewTable() {
+    try {
+        const response = await fetch('/teams/fighters');
+        allFightersData = await response.json();
+        renderPreviewPage();
+    } catch (error) {
+        console.error('Error loading fighters preview:', error);
+    }
+}
+
+async function refreshTeamsSelector() {
+    try {
+        const response = await fetch('/teams/api/register-data');
+        const data = await response.json();
+        
+        if (data.teams) {
+            globalTeams = data.teams;
+            const teamSelector = document.getElementById('teamSelector');
+            const currentValue = teamSelector.value;
+            
+            // Keep the first option
+            teamSelector.innerHTML = '<option value="">-- Nuevo Registro --</option>';
+            
+            data.teams.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t.id;
+                opt.textContent = t.name;
+                if (t.id == currentValue) opt.selected = true;
+                teamSelector.appendChild(opt);
+            });
+        }
+    } catch (error) {
+        console.error('Error refreshing teams selector:', error);
+    }
+}
+
+function renderPreviewPage() {
+    const tableBody = document.getElementById('preview-table-body');
+    const pageInfo = document.getElementById('page-info');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+
+    if (!tableBody) return;
+
+    const totalPages = Math.ceil(allFightersData.length / recordsPerPage) || 1;
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    const startIndex = (currentPage - 1) * recordsPerPage;
+    const endIndex = startIndex + recordsPerPage;
+    const pageData = allFightersData.slice(startIndex, endIndex);
+
+    tableBody.innerHTML = pageData.map((f, index) => `
+        <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-2 py-2 text-gray-400 font-mono">${startIndex + index + 1}</td>
+            <td class="px-2 py-2 font-medium text-gray-700 truncate max-w-[100px]" title="${f.owner_name || ''}">${f.owner_name || ''}</td>
+            <td class="px-2 py-2 text-gray-600 truncate max-w-[100px]" title="${f.team_name}">${f.team_name}</td>
+            <td class="px-2 py-2 text-gray-600 truncate max-w-[100px]" title="${f.ciudad_nombre || ''}">${f.ciudad_nombre || ''}</td>
+            <td class="px-2 py-2 text-center">
+                <span class="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded text-[10px] font-bold border border-blue-100">${f.code}</span>
+            </td>
+            <td class="px-2 py-2 text-gray-700 font-medium">${f.name}</td>
+            <td class="px-2 py-2 text-right font-bold text-blue-600">${formatWeightFromOz(f.weight_oz)}</td>
+        </tr>
+    `).join('') || '<tr><td colspan="7" class="p-4 text-center text-gray-400 italic">Sin datos</td></tr>';
+
+    pageInfo.textContent = `Pág ${currentPage} de ${totalPages}`;
+    prevBtn.disabled = currentPage === 1;
+    nextBtn.disabled = currentPage === totalPages;
+}
+
+function formatWeightFromOz(total) {
+    const lbs = Math.floor(total / 16);
+    const oz = (total % 16).toFixed(0).padStart(2, '0');
+    return `${lbs}.${oz}`;
+}
+
 async function loadTeamData() {
     const teamId = document.getElementById('teamSelector').value;
     if (!teamId) return;
@@ -13,36 +169,32 @@ async function loadTeamData() {
             document.getElementById('teamName').value = data.team.name;
             document.getElementById('citySelect').value = data.owner.ciudad_id || '';
 
-            // Show actions for owner and team
-            document.getElementById('ownerActions').classList.remove('hidden');
-            document.getElementById('teamActions').classList.remove('hidden');
-
             // Clear and populate fighters
             const container = document.getElementById('fightersContainer');
             container.innerHTML = '';
             
             data.fighters.forEach(f => {
                 const row = document.createElement('div');
-                row.className = 'fighter-row grid grid-cols-1 md:grid-cols-4 gap-4 bg-gray-50 p-4 rounded border relative mt-4';
+                row.className = 'fighter-row grid grid-cols-1 md:grid-cols-7 gap-3 bg-gray-50 p-3 rounded-lg border border-gray-200 relative group transition-all hover:border-blue-300';
                 row.innerHTML = `
-                    <div>
-                        <label class="block text-xs text-gray-500 uppercase">Código</label>
-                        <input type="text" class="fighter-code w-full border p-2 rounded bg-gray-200" value="${f.code}" readonly>
+                    <div class="md:col-span-2">
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Código</label>
+                        <input type="text" class="fighter-code w-full border p-1.5 rounded text-sm uppercase bg-gray-100" value="${f.code}" readonly>
                     </div>
-                    <div>
-                        <label class="block text-xs text-gray-500 uppercase">Color</label>
-                        <input type="text" class="fighter-name w-full border p-2 rounded" value="${f.name}">
+                    <div class="md:col-span-2">
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Color</label>
+                        <input type="text" class="fighter-name w-full border p-1.5 rounded text-sm" value="${f.name}">
                     </div>
-                    <div>
-                        <label class="block text-xs text-gray-500 uppercase">Peso (Lbs.Oz)</label>
-                        <input type="number" step="0.01" class="fighter-weight w-full border p-2 rounded" value="${f.weight_formatted}" placeholder="Ej. 1.15">
+                    <div class="md:col-span-2">
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Peso (Lbs.Oz)</label>
+                        <input type="number" step="0.01" class="fighter-weight w-full border p-1.5 rounded text-sm" value="${f.weight_formatted}">
                     </div>
-                    <div class="flex items-end gap-2">
-                        <button onclick="editFighter('${f.id}', '${f.code}', '${f.name}', '${f.weight_formatted}', '${data.team.id}')" class="bg-blue-100 text-blue-700 hover:bg-blue-200 p-2 rounded transition" title="Editar Color">
-                            <i class="fas fa-edit"></i>
+                    <div class="flex items-end justify-center gap-1">
+                        <button onclick="editFighter('${f.id}', '${f.code}', '${f.name}', '${f.weight_formatted}', '${data.team.id}')" class="text-blue-500 hover:text-blue-700 p-1.5" title="Guardar cambios">
+                            <i class="fas fa-check-circle"></i>
                         </button>
-                        <button onclick="deleteFighter('${f.id}')" class="bg-red-100 text-red-700 hover:bg-red-200 p-2 rounded transition" title="Eliminar Color">
-                            <i class="fas fa-trash"></i>
+                        <button onclick="deleteFighter('${f.id}')" class="text-red-400 hover:text-red-600 p-1.5" title="Eliminar fila">
+                            <i class="fas fa-trash-alt"></i>
                         </button>
                     </div>
                 `;
@@ -61,22 +213,24 @@ async function loadTeamData() {
 function addFighterRow() {
     const container = document.getElementById('fightersContainer');
     const row = document.createElement('div');
-    row.className = 'fighter-row grid grid-cols-1 md:grid-cols-4 gap-4 bg-gray-50 p-4 rounded border relative mt-4 shadow-inner';
+    row.className = 'fighter-row grid grid-cols-1 md:grid-cols-7 gap-3 bg-gray-50 p-3 rounded-lg border border-gray-200 relative group transition-all hover:border-blue-300';
     row.innerHTML = `
-        <div>
-            <label class="block text-xs text-blue-600 uppercase font-bold">Nuevo Código</label>
-            <input type="text" class="fighter-code w-full border border-blue-200 p-2 rounded bg-blue-50" placeholder="Ej. P00X">
+        <div class="md:col-span-2">
+            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Código</label>
+            <input type="text" class="fighter-code w-full border p-1.5 rounded text-sm uppercase" placeholder="P001" required>
         </div>
-        <div>
-            <label class="block text-xs text-gray-500 uppercase">Color</label>
-            <input type="text" class="fighter-name w-full border p-2 rounded" placeholder="Ej. Fighter Name">
+        <div class="md:col-span-2">
+            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Color</label>
+            <input type="text" class="fighter-name w-full border p-1.5 rounded text-sm" placeholder="Rocky" required>
         </div>
-        <div>
-            <label class="block text-xs text-gray-500 uppercase">Peso (Lbs.Oz)</label>
-            <input type="number" step="0.01" class="fighter-weight w-full border p-2 rounded" placeholder="Ej. 1.15">
+        <div class="md:col-span-2">
+            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Peso (Lbs.Oz)</label>
+            <input type="number" step="0.01" class="fighter-weight w-full border p-1.5 rounded text-sm" placeholder="1.15" required>
         </div>
-        <div class="flex items-end">
-            <button onclick="removeRow(this)" class="text-red-500 hover:text-red-700 font-bold"><i class="fas fa-trash"></i></button>
+        <div class="flex items-end justify-center">
+            <button onclick="removeRow(this)" class="text-red-400 hover:text-red-600 transition-colors p-1.5" title="Eliminar fila">
+                <i class="fas fa-trash-alt"></i>
+            </button>
         </div>
     `;
     container.appendChild(row);
@@ -153,11 +307,21 @@ async function submitForm() {
 
         if (data.success) {
             Swal.fire({
-                title: 'Éxito!',
-                text: data.message,
-                icon: 'success'
+                title: '¡Guardado!',
+                text: 'Los datos se han registrado correctamente.',
+                icon: 'success',
+                showConfirmButton: false,
+                timer: 1500
             }).then(() => {
-                window.location.href = '/dashboard';
+                // Refresh preview, teams list and reset form instead of redirecting
+                loadPreviewTable();
+                refreshTeamsSelector();
+                document.getElementById('ownerName').value = '';
+                document.getElementById('teamName').value = '';
+                document.getElementById('teamId').value = '';
+                document.getElementById('ownerId').value = '';
+                document.getElementById('fightersContainer').innerHTML = '';
+                addFighterRow(); // Add one empty row
             });
         } else {
             Swal.fire('Aviso', data.message || 'Error al guardar', 'warning');
@@ -171,13 +335,11 @@ async function submitForm() {
 // --- Dashboard-like CRUD functionality for loaded data ---
 
 function getOwnerOptions(selectedId = null) {
-    const owners = JSON.parse(document.getElementById('ownersData').innerHTML);
-    return owners.map(o => `<option value="${o.id}" ${o.id == selectedId ? 'selected' : ''}>${o.name}</option>`).join('');
+    return globalOwners.map(o => `<option value="${o.id}" ${o.id == selectedId ? 'selected' : ''}>${o.name}</option>`).join('');
 }
 
 function getTeamOptions(selectedId = null) {
-    const teams = JSON.parse(document.getElementById('teamsData').innerHTML);
-    return teams.map(t => `<option value="${t.id}" ${t.id == selectedId ? 'selected' : ''}>${t.name}</option>`).join('');
+    return globalTeams.map(t => `<option value="${t.id}" ${t.id == selectedId ? 'selected' : ''}>${t.name}</option>`).join('');
 }
 
 async function editCurrentOwner() {

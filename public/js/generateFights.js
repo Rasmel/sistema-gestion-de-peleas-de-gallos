@@ -1,11 +1,25 @@
 let currentFights = [];
 
-document.addEventListener('DOMContentLoaded', () => {
-    // Check if there are already fights rendered (from SSR)
-    const matchesList = document.getElementById('matchesList');
-    if (matchesList.children.length > 0 && !matchesList.querySelector('p.italic')) {
-        document.getElementById('pdfBtn').classList.remove('hidden');
-        document.getElementById('excelBtn').classList.remove('hidden');
+document.addEventListener('DOMContentLoaded', async () => {
+    // Initial data fetch
+    try {
+        const response = await fetch('/fights/api/generate-data');
+        const data = await response.json();
+
+        if (data.error) {
+             console.log("Redirecting due to unauthorized or error");
+             return;
+        }
+
+        if (data.fights || data.unpaired) {
+            renderResults(data.fights || [], data.unpaired || []);
+            if (data.fights && data.fights.length > 0) {
+                document.getElementById('pdfBtn').classList.remove('hidden');
+                document.getElementById('excelBtn').classList.remove('hidden');
+            }
+        }
+    } catch (error) {
+        console.error('Error fetching initial generation data:', error);
     }
 
     // Toggle logic for matching mode

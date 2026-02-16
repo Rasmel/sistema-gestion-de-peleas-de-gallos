@@ -12,16 +12,12 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// View engine setup
-app.engine('html', require('ejs').renderFile);
-app.set('view engine', 'html');
-app.set('views', path.join(__dirname, 'views'));
-
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/node_modules', express.static(path.join(__dirname, 'node_modules'))); // Expose node_modules for sweetalert2/tailwind if needed locally, but CDN used mostly
+app.use(express.static(path.join(__dirname, 'views'))); // Serve views as static files
+app.use('/node_modules', express.static(path.join(__dirname, 'node_modules')));
 
 // Session configuration
 app.use(session({

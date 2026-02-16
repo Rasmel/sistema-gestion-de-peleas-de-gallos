@@ -13,6 +13,7 @@ const requireApiAuth = (req, res, next) => {
 };
 
 router.get('/generate', requireAuth, fightController.getGeneratePage);
+router.get('/api/generate-data', requireApiAuth, fightController.getGenerateData);
 router.post('/generate', requireApiAuth, fightController.generateFights);
 
 module.exports = router;

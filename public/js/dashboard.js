@@ -1,10 +1,73 @@
+let dashboardData = { owners: [], teams: [], fighters: [] };
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const tableBody = document.getElementById('fighters-table-body');
+    const usernameDisplay = document.getElementById('username-display');
+
+    try {
+        const response = await fetch('/api/dashboard');
+        const data = await response.json();
+
+        if (data.error) {
+            window.location.href = '/auth/login';
+            return;
+        }
+
+        dashboardData = data;
+        usernameDisplay.textContent = data.user || '';
+
+        if (data.fighters && data.fighters.length > 0) {
+            tableBody.innerHTML = data.fighters.map((fighter, index) => `
+                <tr class="hover:bg-blue-50 transition-colors">
+                    <td class="px-4 py-3">
+                        <span class="font-medium text-gray-700">${index + 1}</span>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center justify-between group">
+                            <span>${fighter.owner_name}</span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center justify-between group">
+                            <span class="font-medium text-gray-700">${fighter.team_name}</span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-mono">${fighter.code}</span>
+                    </td>
+                    <td class="px-4 py-3 font-bold text-gray-900">${fighter.name}</td>
+                    <td class="px-4 py-3">
+                        <span class="text-blue-600 font-bold">${fighter.peso_formateado}</span>
+                    </td>
+                    <td class="px-4 py-3 text-right space-x-2">
+                        <button onclick="editFighter(${fighter.id}, '${fighter.code}', '${fighter.name}', '${fighter.peso_formateado}', ${fighter.team_id})" class="text-blue-500 hover:text-blue-700">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button onclick="deleteFighter(${fighter.id})" class="text-red-500 hover:text-red-700">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        } else {
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="px-4 py-8 text-center text-gray-500 italic">No hay registros encontrados. Usa el Registro Unificado para comenzar.</td>
+                </tr>
+            `;
+        }
+    } catch (error) {
+        console.error('Error fetching dashboard data:', error);
+    }
+});
+
 // Helper to get formatted select options
 function getOwnerOptions(selectedId = null) {
-    const owners = JSON.parse(document.getElementById('ownersData').innerHTML);
+    const owners = dashboardData.owners;
     return owners.map(o => `<option value="${o.id}" ${o.id == selectedId ? 'selected' : ''}>${o.name}</option>`).join('');
 }
 function getTeamOptions(selectedId = null) {
-    const teams = JSON.parse(document.getElementById('teamsData').innerHTML);
+    const teams = dashboardData.teams;
     return teams.map(t => `<option value="${t.id}" ${t.id == selectedId ? 'selected' : ''}>${t.name}</option>`).join('');
 }
 

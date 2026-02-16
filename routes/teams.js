@@ -20,6 +20,9 @@ const requirePageAuth = (req, res, next) => {
 // Pages
 router.get('/register', requirePageAuth, teamController.getRegisterPage);
 
+// API Data
+router.get('/api/register-data', requireAuth, teamController.getRegisterData);
+
 // API Transaccional
 router.post('/register-unified', requireAuth, teamController.registerUnified);
 
