@@ -17,6 +17,18 @@
     <div class="ml-16 transition-all duration-300" id="main-content">
         <header class="bg-white shadow-sm p-4 flex justify-between items-center mb-6">
             <h2 class="text-xl font-bold text-gray-800">Generación de Peleas (Sorteo)</h2>
+            <div class="flex gap-4 items-center">
+                <div class="flex items-center gap-2">
+                    <label class="text-xs font-bold text-gray-500 uppercase">Vista:</label>
+                    <select id="viewMode" class="border p-2 rounded text-sm font-bold bg-white shadow-sm outline-none focus:ring-2 focus:ring-blue-200">
+                        <option value="publico">Para el Público</option>
+                        <option value="jurado">Para el Jurado</option>
+                    </select>
+                </div>
+                <button id="unpairedBtn" class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition-all hidden">
+                    <i class="fas fa-exclamation-triangle mr-1"></i> Sin Emparejar
+                </button>
+            </div>
         </header>
 
         <div class="container mx-auto px-6 text-center">
@@ -64,18 +76,7 @@
                     <h1 style="text-align: center; color: #000; margin-bottom: 2px; font-size: 25px; text-transform: uppercase; font-weight: bold;">Redacción de Peleas</h1>
                     <p style="text-align: center; margin-bottom: 15px; color: #000; font-weight: bold; font-size: 25px;" id="pdfDate"></p>
                     
-                    <table style="width: 100%; border-collapse: collapse; font-size: 14px; border: 1.5px solid #000;">
-                        <colgroup>
-                            <col style="width: 3%;">
-                            <col style="width: 16%;">
-                            <col style="width: 8%;">
-                            <col style="width: 8%;">
-                            <col style="width: 15%;">
-                            <col style="width: 16%;">
-                            <col style="width: 8%;">
-                            <col style="width: 8%;">
-                            <col style="width: 18%;">
-                        </colgroup>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 11px; border: 1.5px solid #000; table-layout: fixed; word-wrap: break-word;">
                         <thead>
                             <tr style="background-color: #f3f4f6; border-bottom: 1px solid #000;">
                                 <th style="padding: 5px 2px; border: 1px solid #000; text-align: center;">N°</th>
@@ -98,26 +99,60 @@
         </div>
 
         <!-- Results Section -->
-        <div id="resultsContainer" class="mt-8 hidden text-left">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                
-                <!-- Matches -->
-                <div class="bg-white p-6 rounded shadow-lg border-t-4 border-green-500">
-                    <h2 class="text-2xl font-bold mb-4 text-green-800">Relacion de Peleas</h2>
-                    <div id="matchesList" class="space-y-3">
-                        <!-- Loaded via JS -->
-                    </div>
+        <div id="resultsContainer" class="mt-8 hidden">
+            <div class="bg-white rounded-xl shadow-xl overflow-hidden border border-gray-200">
+                <div class="bg-green-600 p-4 flex justify-between items-center">
+                    <h2 class="text-white text-xl font-bold flex items-center gap-2">
+                        <i class="fas fa-trophy"></i> Relación Oficial de Peleas
+                    </h2>
+                    <span id="match-count" class="bg-white/20 text-white px-3 py-1 rounded-full text-xs font-bold"></span>
                 </div>
-
-                <!-- Unpaired -->
-                <div class="bg-white p-6 rounded shadow-lg border-t-4 border-yellow-500">
-                    <h2 class="text-2xl font-bold mb-4 text-yellow-800">Colores Sin Emparejar</h2>
-                    <p class="text-sm text-gray-500 mb-4">No cumplen con el criterio de peso (max diff 1 oz).</p>
-                    <ul id="unpairedList" class="list-disc pl-5 space-y-2 text-gray-700">
-                        <!-- Loaded via JS -->
-                    </ul>
+                <div class="overflow-x-auto">
+                    <table id="mainMatchesTable" class="w-full text-center border-collapse table-auto min-w-[1000px]">
+                        <thead class="bg-gray-100 text-gray-700 uppercase text-[14px] font-black tracking-wider">
+                            <tr>
+                                <th class="p-3 border">N°</th>
+                                <th class="p-3 border bg-blue-50">Galpón 1</th>
+                                <th class="p-3 border bg-blue-50">Placa</th>
+                                <th class="p-3 border bg-blue-50">Peso</th>
+                                <th class="p-3 border bg-blue-50 text-left">Propietario</th>
+                                <th class="p-3 border italic text-red-600 text-lg">VS</th>
+                                <th class="p-3 border bg-red-50">Galpón 2</th>
+                                <th class="p-3 border bg-red-50">Placa</th>
+                                <th class="p-3 border bg-red-50">Peso</th>
+                                <th class="p-3 border bg-red-50 text-left">Propietario</th>
+                                <th class="jurado-col hidden p-3 border font-black bg-yellow-50 w-[10%]">GANADOR</th>
+                                <th class="jurado-col hidden p-3 border font-black bg-yellow-50 w-[7%] cursor-pointer hover:bg-yellow-100 group transition-colors" onclick="sortTableByTime()">
+                                    <div class="flex items-center justify-center gap-1">
+                                        TIEMPO 
+                                        <i class="fas fa-sort text-gray-400 group-hover:text-blue-500" id="sortIcon"></i>
+                                    </div>
+                                </th>
+                                <th class="jurado-col hidden p-3 border font-black bg-yellow-50 w-[10%]">CIUDAD</th>
+                            </tr>
+                        </thead>
+                        <tbody id="matchesList" class="text-[12px]">
+                            <!-- Inyectado vía JS -->
+                        </tbody>
+                    </table>
                 </div>
+            </div>
+        </div>
 
+        <!-- Modal Sin Emparejar (Static Template) -->
+        <div id="unpairedModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[80vh] flex flex-col shadow-2xl scale-95 transition-transform duration-300" id="unpairedModalContent">
+                <div class="p-6 border-b flex justify-between items-center bg-orange-500 text-white rounded-t-2xl">
+                    <h3 class="text-xl font-bold flex items-center gap-2">
+                        <i class="fas fa-exclamation-circle text-2xl"></i> Ejemplares Sin Emparejar
+                    </h3>
+                    <button onclick="closeUnpairedModal()" class="text-white hover:rotate-90 transition-transform p-1">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                <div class="p-6 overflow-y-auto" id="unpairedListContent">
+                    <!-- Se llena con JS -->
+                </div>
             </div>
         </div>
     </div>
