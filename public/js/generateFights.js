@@ -47,8 +47,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // View mode listener
-    document.getElementById('viewMode').addEventListener('change', () => {
-        renderResults(currentFights, globalUnpaired);
+    document.getElementById('viewMode').addEventListener('change', (e) => {
+        const isJurado = e.target.value === 'jurado';
+        document.querySelectorAll('.jurado-col').forEach(el => {
+            isJurado ? el.classList.remove('hidden') : el.classList.add('hidden');
+        });
     });
 
     // Unpaired btn listener
@@ -383,7 +386,38 @@ function sortTableByTime() {
 
     // Limpiar y reinsertar filas ordenadas
     matchesList.innerHTML = '';
-    rows.forEach(row => matchesList.appendChild(row));
+    rows.forEach((row, index) => {
+        row.children[0].innerText = index + 1; // Actualizamos el número de fila
+        matchesList.appendChild(row);
+    });
+}
+
+function addNewManualRow() {
+    const matchesList = document.getElementById('matchesList');
+    const index = matchesList.querySelectorAll('tr').length;
+    const isJurado = document.getElementById('viewMode').value === 'jurado';
+
+    const tr = document.createElement('tr');
+    tr.className = 'hover:bg-gray-50 border-b bg-green-50/10'; // Ligero tono diferente para filas manuales
+    tr.innerHTML = `
+        <td class="p-2 border font-mono font-bold text-gray-400">${index + 1}</td>
+        <td class="p-2 border font-bold text-blue-800 uppercase outline-none focus:bg-white" contenteditable="true"></td>
+        <td class="p-2 border font-bold outline-none focus:bg-white" contenteditable="true"></td>
+        <td class="p-2 border font-mono outline-none focus:bg-white" contenteditable="true"></td>
+        <td class="p-2 border text-gray-600 text-left outline-none focus:bg-white" contenteditable="true"></td>
+        <td class="p-2 border font-black text-red-600 italic text-lg">VS</td>
+        <td class="p-2 border font-bold text-blue-800 bg-red-50/20 uppercase outline-none focus:bg-white" contenteditable="true"></td>
+        <td class="p-2 border bg-red-50/20 font-bold outline-none focus:bg-white" contenteditable="true"></td>
+        <td class="p-2 border bg-red-50/20 font-mono outline-none focus:bg-white" contenteditable="true"></td>
+        <td class="p-2 border bg-red-50/20 text-gray-600 text-left outline-none focus:bg-white" contenteditable="true"></td>
+        <td class="jurado-col ${!isJurado ? 'hidden' : ''} p-2 border bg-yellow-50 outline-none focus:bg-white focus:ring-1 focus:ring-blue-300 transition-all font-bold text-blue-900" 
+            contenteditable="true"></td>
+        <td class="jurado-col ${!isJurado ? 'hidden' : ''} p-2 border bg-yellow-50 outline-none focus:bg-white focus:ring-1 focus:ring-blue-300 transition-all font-bold text-green-900" 
+            contenteditable="true"></td>
+        <td class="jurado-col ${!isJurado ? 'hidden' : ''} p-2 border bg-yellow-50 outline-none focus:bg-white focus:ring-1 focus:ring-blue-300 transition-all font-bold text-gray-900" 
+            contenteditable="true"></td>
+    `;
+    matchesList.appendChild(tr);
 }
 
 function parseTimeToSeconds(timeStr) {

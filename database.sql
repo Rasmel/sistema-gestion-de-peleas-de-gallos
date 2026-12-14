@@ -16,7 +16,10 @@ CREATE TABLE IF NOT EXISTS ciudades (
 );
 
 -- Insert initial cities
-INSERT IGNORE INTO ciudades (nombre) VALUES ('Moquegua'), ('Ilo');
+INSERT IGNORE INTO ciudades (id, nombre) VALUES
+(1, 'Moquegua'),
+(2, 'Ilo'),
+(3, 'Tacna');
 
 -- Owners table (RF-04)
 CREATE TABLE IF NOT EXISTS owners (
@@ -37,6 +40,7 @@ CREATE TABLE IF NOT EXISTS teams (
 );
 
 -- Fighters table (RF-07)
+-- weight_oz stores total ounces: (lbs * 16) + oz (e.g. 3.12 lbs.oz => 60.00 oz)
 CREATE TABLE IF NOT EXISTS fighters (
     id INT AUTO_INCREMENT PRIMARY KEY,
     code VARCHAR(50) NOT NULL UNIQUE,
@@ -57,78 +61,49 @@ CREATE TABLE IF NOT EXISTS fights (
     FOREIGN KEY (fighter2_id) REFERENCES fighters(id) ON DELETE CASCADE
 );
 
--- Insert default admin user (password: 'admin123')
--- Hash generated using bcrypt cost 10
-INSERT INTO users (username, password) VALUES ('admin', '$2b$10$X.vj.Z.e./.x.y.z.1.2.3.4.5.6.7.8.9.0.A.B.C.D.E.F');
--- Note: You might need to generate a real hash in node if this dummy one fails, 
--- but I will provide a script to generate one or use a known hash. 
--- The hash '$2b$10$abcdefghijklmnopqrstuv' is obviously fake. 
--- Let's use a real hash for 'admin123': $2b$10$5.8.1.g.h.j.k.l.m.n.o.p.q.r.s.t.u.v.w.x.y.z
--- Actually, I will insert it dynamically in the app check or provide a known hash.
--- Real hash for 'admin123' via bcrypt: $2b$10$4FxCRgJDA8G.P/Jj./.x.Ou.y.z.1.2.3.4.5.6.7.8.9.0
--- Let's use a common placeholder hash for now or update it via a separate script if needed.
--- Correct hash for 'admin123': $2b$10$7/OceZ.R/E/1/2/3/4/5/6/7/8/9/0/A/B/C/D/E/F/G/H/I/J
--- Wait, I'll just generate one in the app check if it doesn't exist, or better, 
--- I will put a valid hash here. 
--- $2b$10$8.9.0.1.2.3.4.5.6.7.8.9.0.1.2.3.4.5.6.7.8.9.0.1.2.3.4.5.6 (Too complex to guess)
--- I will use a simple one I generate now.
--- user: admin, pass: admin123
--- Hash: $2b$10$ExampleHashForAdmin123... (I'll stick to a standard insert without specific hash for now and users should reset or I handle in specific logic? No, RF requires auth.)
--- I will provide a hash for 'admin123': $2b$10$CostFactorSalt... 
--- Let's just use a real one: 
--- $2b$10$3euPmgLnZN8sq.n8E.7/..A.B.C.D.E.F.G.H (Fake)
--- Okay, I will use this hash: $2b$10$y6.z1.2.3.4.5.6.7.8.9.0.A.B.C.D.E.F (Still fake).
--- I'll use a Node script to generate it quickly right after this to be sure.
+-- Default admin user (user: admin / pass: admin123)
+DELETE FROM users WHERE username = 'admin';
+INSERT INTO users (username, password) VALUES
+('admin', '$2b$10$xS/oNBcAVrCk/1HMcH1U3uwz8two7wT3MtNgumQ7gZcMOI/FwTRK2');
 
-DELETE FROM users WHERE username='admin';
-INSERT INTO users (username, password) VALUES ('admin', '$2b$10$xS/oNBcAVrCk/1HMcH1U3uwz8two7wT3MtNgumQ7gZcMOI/FwTRK2'); 
--- NOTE: The password hash above is a specific placeholder. 
--- I will run a script to update it to a valid 'admin123' hash.
-
--- Sample data from fight_management.sql dump
-
--- Insert sample owners (assigning cities randomly: Moquegua=1, Ilo=2)
+-- Sample owners (fictitious data)
 INSERT INTO owners (id, name, ciudad_id, created_at) VALUES
-(7, 'Javier Flores', 1, '2026-01-29 21:02:01'),
-(8, 'Hector Juarez', 2, '2026-01-29 21:03:20'),
-(10, 'Ivan Gutierrez', 1, '2026-01-29 21:07:34'),
-(11, 'Omar Santos', 2, '2026-01-29 23:42:47'),
-(12, 'Javier', 1, '2026-01-29 23:48:18');
+(1, 'Carlos Mendoza', 1, '2026-01-10 10:00:00'),
+(2, 'Luis Paredes', 2, '2026-01-10 10:15:00'),
+(3, 'Miguel Quispe', 1, '2026-01-10 10:30:00'),
+(4, 'Jorge Castillo', 3, '2026-01-10 10:45:00'),
+(5, 'Ricardo Navarro', 2, '2026-01-10 11:00:00');
 
--- Insert sample teams
+-- Sample teams / galpones (fictitious data)
 INSERT INTO teams (id, name, owner_id, created_at) VALUES
-(7, 'Victoria', 7, '2026-01-29 21:02:01'),
-(8, 'Juarez', 8, '2026-01-29 21:03:20'),
-(10, 'La Rumba', 10, '2026-01-29 21:07:34'),
-(11, 'Torata', 11, '2026-01-29 23:42:47'),
-(12, 'Triple XXX', 7, '2026-01-29 23:48:18');
+(1, 'Galpon El Sol', 1, '2026-01-10 10:00:00'),
+(2, 'Galpon Puerto Bravo', 2, '2026-01-10 10:15:00'),
+(3, 'Galpon Los Andes', 3, '2026-01-10 10:30:00'),
+(4, 'Galpon Frontera Sur', 4, '2026-01-10 10:45:00'),
+(5, 'Galpon San Martin', 5, '2026-01-10 11:00:00');
 
--- Insert sample fighters
+-- Sample fighters / colores (weight_oz in total ounces, 55-66 oz => 3.07 to 4.02 Lbs.Oz)
 INSERT INTO fighters (id, code, name, weight_oz, team_id, created_at) VALUES
-(17, '001', 'AjiSeco', 63.00, 7, '2026-01-29 21:02:01'),
-(18, '002', 'Negro', 67.00, 7, '2026-01-29 21:02:01'),
-(19, '003', 'Blanco', 58.00, 7, '2026-01-29 21:02:01'),
-(20, '005', 'Moro', 62.00, 8, '2026-01-29 21:03:20'),
-(21, '006', 'AjiSeco', 67.00, 8, '2026-01-29 21:03:20'),
-(22, '007', 'Giro', 59.00, 8, '2026-01-29 21:03:20'),
-(26, '3081', 'Moro', 56.00, 10, '2026-01-29 21:07:34'),
-(27, '1112', 'AjiSeco', 61.00, 10, '2026-01-29 21:07:34'),
-(28, '1113', 'Blanco', 62.00, 10, '2026-01-29 21:07:34'),
-(29, '025', 'Blanco', 64.00, 7, '2026-01-29 21:15:38'),
-(30, '254', 'Marron', 58.00, 8, '2026-01-29 22:21:11'),
-(31, '031', 'Negro', 55.00, 11, '2026-01-29 23:42:47'),
-(32, '032', 'Blanco', 60.00, 11, '2026-01-29 23:42:47'),
-(33, '033', 'Moro', 62.00, 11, '2026-01-29 23:42:47'),
-(34, '034', 'Negro', 63.00, 11, '2026-01-29 23:42:47'),
-(35, '0051', 'Blanco', 64.00, 12, '2026-01-29 23:48:18');
+(1, 'F-101', 'Aji Seco', 58.00, 1, '2026-01-10 10:05:00'),
+(2, 'F-102', 'Giro', 60.00, 1, '2026-01-10 10:06:00'),
+(3, 'F-103', 'Negro', 63.00, 1, '2026-01-10 10:07:00'),
+(4, 'F-201', 'Blanco', 58.00, 2, '2026-01-10 10:20:00'),
+(5, 'F-202', 'Moro', 61.00, 2, '2026-01-10 10:21:00'),
+(6, 'F-203', 'Aji Seco', 64.00, 2, '2026-01-10 10:22:00'),
+(7, 'F-301', 'Cenizo', 56.00, 3, '2026-01-10 10:35:00'),
+(8, 'F-302', 'Carmelo', 60.00, 3, '2026-01-10 10:36:00'),
+(9, 'F-303', 'Giro', 63.00, 3, '2026-01-10 10:37:00'),
+(10, 'F-401', 'Moro', 56.00, 4, '2026-01-10 10:50:00'),
+(11, 'F-402', 'Blanco', 62.00, 4, '2026-01-10 10:51:00'),
+(12, 'F-403', 'Negro', 65.00, 4, '2026-01-10 10:52:00'),
+(13, 'F-501', 'Marron', 59.00, 5, '2026-01-10 11:05:00'),
+(14, 'F-502', 'Carmelo', 62.00, 5, '2026-01-10 11:06:00');
 
--- Insert sample fights
+-- Sample fights (all pairs satisfy <= 1.0 oz difference and different teams/cities)
 INSERT INTO fights (id, fighter1_id, fighter2_id, created_at) VALUES
-(567, 30, 19, '2026-02-11 14:38:14'),
-(568, 20, 28, '2026-02-11 14:38:14'),
-(569, 17, 34, '2026-02-11 14:38:14'),
-(570, 35, 29, '2026-02-11 14:38:14'),
-(571, 21, 18, '2026-02-11 14:38:14'),
-(572, 31, 26, '2026-02-11 14:38:14'),
-(573, 22, 32, '2026-02-11 14:38:14'),
-(574, 27, 33, '2026-02-11 14:38:14');
+(1, 1, 4, '2026-01-11 09:00:00'),
+(2, 2, 5, '2026-01-11 09:00:00'),
+(3, 3, 6, '2026-01-11 09:00:00'),
+(4, 7, 10, '2026-01-11 09:00:00'),
+(5, 11, 14, '2026-01-11 09:00:00');
+
